@@ -8,6 +8,7 @@ import ProductModal from "../components/ProductModal";
 import { type Product } from "../types/Product";
 import groceryStatic from "../assets/grocery-static.png";
 import groceryGif from "../assets/grocery.gif";
+import ProductComparison from "../components/ProductComparison";
 
 export default function Home() {
   const allProducts: Product[] = [
@@ -100,7 +101,6 @@ export default function Home() {
     );
     setFilteredProducts(result);
   };
-
   const applyFilters = (filters: {
     minPrice: number;
     maxPrice: number;
@@ -158,7 +158,7 @@ export default function Home() {
               Find the Best Deals in Pakistan
             </h1>
             <p className="text-lg text-[#7a5f5f] mb-6">
-              Compare prices from Daraz, OLX, Temu & more. Powered by AI insights and real reviews.
+              Compare prices from Daraz, AliBaba & more.
             </p>
             <div className="max-w-md flex gap-2">
               <SearchBar onSearch={handleSearch} />
@@ -207,7 +207,19 @@ export default function Home() {
       </section>
 
       <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
-
+      {(query?.trim() === "Laptop" ||query?.trim() === "laptop" ) ? (
+  <section className="px-6 py-8 bg-white">
+    <h2 className="text-2xl font-semibold mb-4 text-pink-800">Price Comparison</h2>
+    <ProductComparison />
+  </section>
+):(
+  <div className="flex flex-col justify-center items-center mt-10">
+ <p className="text-lg text-black mb-6 text-center">
+             No product available
+            </p>
+  </div>
+ 
+)}
       <Footer />
     </>
   );

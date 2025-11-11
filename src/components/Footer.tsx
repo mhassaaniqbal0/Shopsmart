@@ -1,11 +1,11 @@
 export default function Footer() {
   return (
-    <footer className="bg-skin-100 text-[#1b0e0e] pt-12 pb-6 px-6 mt-12">
+    <footer className="bg-gray-100 text-[#1b0e0e] pt-12 pb-6 px-6 mt-12">
       <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
         <div>
           <h3 className="text-lg font-semibold mb-3">ShopSmart</h3>
           <p className="text-sm text-[#7a5f5f]">
-            Compare prices from Daraz, OLX, Temu & more. Find the best deals, powered by real-time insights and reviews.
+            Compare prices from Daraz, AliBaba & more. Find the best deals, powered by real-time insights and reviews.
           </p>
         </div>
 
