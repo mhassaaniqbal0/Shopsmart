@@ -2,11 +2,13 @@ import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import type { Product } from "../types/Product";
 import PriceChart from "../components/PriceChart";
+import { useAuth } from "../context/AuthContext";
 
 
 export default function ProductDetail() {
   const { id } = useParams();
   const [product, setProduct] = useState<Product | null>(null);
+  const { recordPurchase, promoteProduct } = useAuth();
 
   useEffect(() => {
     // Simulate fetching product by ID
@@ -44,9 +46,28 @@ export default function ProductDetail() {
             ))}
           </ul>
 
-          {/* Placeholder AI Price Prediction */}
+          {/* Placeholder Price Prediction */}
           <div className="mt-4 text-green-600 font-semibold">
-            ✅ AI Suggestion: Best time to buy now!
+            ✅ Suggestion: Best time to buy now!
+          </div>
+          
+          <div className="mt-6 flex flex-wrap gap-4">
+            <button
+              onClick={() => recordPurchase()}
+              className="bg-green-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-green-700 transition-colors shadow-md"
+            >
+              Simulate Purchase
+            </button>
+            <button
+              onClick={async () => {
+                  if (product?.id && await promoteProduct(100, product.id)) {
+                      alert("Product Promoted successfully!");
+                  }
+              }}
+              className="bg-purple-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-purple-700 transition-colors shadow-md"
+            >
+              Promote Product (100 Coins)
+            </button>
           </div>
         </div>
       </div>

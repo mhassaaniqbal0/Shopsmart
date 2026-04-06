@@ -14,4 +14,10 @@ export interface Product {
   description: string;
   summary: string;
   platformPrices: PlatformPrice[];
+  badge?: "FLASH_DEAL" | "BEST_VALUE" | "LIMITED_TIME" | "PERSONALIZED";
+  dealType?: string;
+  discountPercentage?: number;
+  remainingTime?: number;
+  expiryTime?: string;
+  isBestValue?: boolean;
 }
