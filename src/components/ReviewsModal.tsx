@@ -17,7 +17,7 @@ interface Props {
 export default function ReviewsModal({ productName, reviews, onClose }: Props) {
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-y-auto relative animate-fadeIn">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[80vh] overflow-y-auto relative">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 z-10 w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-all"
@@ -28,26 +28,25 @@ export default function ReviewsModal({ productName, reviews, onClose }: Props) {
         </button>
 
         <div className="p-6 md:p-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Product Reviews</h2>
-          <p className="text-gray-600 mb-6 font-medium">{productName}</p>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">Product Reviews</h2>
+          <p className="text-slate-600 mb-6 font-medium">{productName}</p>
 
           {reviews.length === 0 ? (
-            <div className="text-center py-10 bg-gray-50 rounded-xl">
-              <span className="text-4xl block mb-2">📝</span>
-              <p className="text-gray-500">No reviews available for this product yet.</p>
+            <div className="text-center py-10 bg-slate-50 border border-slate-200 rounded-xl">
+              <p className="text-slate-600">No reviews available for this product yet.</p>
             </div>
           ) : (
             <div className="space-y-4">
               {reviews.map((review, index) => (
-                <div key={index} className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                <div key={index} className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div className="flex justify-between items-start mb-2">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-sm">
+                      <div className="w-8 h-8 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-700 font-bold text-sm">
                         {review.user.charAt(0).toUpperCase()}
                       </div>
-                      <span className="font-semibold text-gray-900">{review.user}</span>
+                      <span className="font-semibold text-slate-900">{review.user}</span>
                     </div>
-                    <span className="text-xs text-gray-500">{review.date}</span>
+                    <span className="text-xs text-slate-500">{review.date}</span>
                   </div>
                   
                   <div className="flex items-center mb-2">
@@ -65,7 +64,7 @@ export default function ReviewsModal({ productName, reviews, onClose }: Props) {
                     ))}
                   </div>
 
-                  <p className="text-gray-700 leading-relaxed">{review.review_text}</p>
+                  <p className="text-slate-700 leading-relaxed">{review.review_text}</p>
                 </div>
               ))}
             </div>

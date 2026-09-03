@@ -37,18 +37,16 @@ const priceData = [
 
 export default function PriceComparisonTable() {
   return (
-    <div className="overflow-x-auto bg-white rounded-2xl shadow-xl border border-gray-100 p-6">
+    <div className="overflow-x-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent mb-2">
-          Price Comparison
-        </h2>
-        <p className="text-gray-600 text-sm">Compare prices across different platforms</p>
+        <h2 className="text-2xl font-bold text-slate-900 mb-2">Price Comparison</h2>
+        <p className="text-slate-600 text-sm">Compare prices across different platforms</p>
       </div>
       
       <div className="overflow-x-auto">
         <table className="min-w-full">
           <thead>
-            <tr className="bg-gradient-to-r from-primary-600 to-secondary-600 text-white">
+            <tr className="bg-slate-900 text-white">
               <th className="px-6 py-4 text-left font-semibold rounded-tl-lg">Platform</th>
               <th className="px-6 py-4 text-left font-semibold">Price</th>
               <th className="px-6 py-4 text-left font-semibold">Rating</th>
@@ -73,7 +71,7 @@ export default function PriceComparisonTable() {
                     <div>
                       <div className="font-semibold text-gray-900">{item.platform}</div>
                       {item.isBestDeal && (
-                        <span className="inline-block mt-1 bg-gradient-to-r from-accent-500 to-accent-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                        <span className="inline-block mt-1 bg-primary-600 text-white text-xs font-semibold px-2 py-0.5 rounded-full">
                           Best Deal
                         </span>
                       )}
@@ -91,14 +89,12 @@ export default function PriceComparisonTable() {
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-1">
-                    <span className="text-yellow-500">⭐</span>
                     <span className="font-medium text-gray-700">{item.rating}</span>
                   </div>
                 </td>
                 <td className="px-6 py-4 text-gray-700">{item.delivery}</td>
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-1">
-                    <span className="text-yellow-500">⭐</span>
                     <span className="font-medium text-gray-700">{item.sellerRating}</span>
                   </div>
                 </td>
@@ -107,7 +103,7 @@ export default function PriceComparisonTable() {
                     href={item.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block px-4 py-2 bg-gradient-to-r from-primary-600 to-secondary-600 text-white font-semibold rounded-lg hover:from-primary-700 hover:to-secondary-700 transition-all shadow-md hover:shadow-lg text-sm"
+                    className="inline-block px-4 py-2 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700 transition-colors shadow-sm text-sm"
                   >
                     Visit Store
                   </a>

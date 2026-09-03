@@ -69,20 +69,20 @@ export default function ProductCard({ product }: { product: Product }) {
   const isPromoted = user?.promotedProducts?.includes(product.id);
 
   return (
-    <div className="group cursor-pointer bg-white rounded-xl shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-100 hover:border-primary-200">
-      <div className="relative bg-gradient-to-br from-gray-50 to-gray-100 p-6 flex items-center justify-center h-48">
+    <div className="group cursor-pointer bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden border border-slate-200">
+      <div className="relative bg-slate-50 p-6 flex items-center justify-center h-48">
         <img
           src={product.image}
           alt={product.name}
-          className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-110"
+          className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
         />
         {isPromoted && (
-          <span className="absolute top-3 left-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
-            🚀 Promoted
+          <span className="absolute top-11 left-3 bg-slate-900 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm z-10">
+            Promoted
           </span>
         )}
         {bestDeal && (
-          <span className="absolute top-3 left-3 bg-gradient-to-r from-accent-500 to-accent-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
+          <span className="absolute top-3 left-3 bg-primary-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm z-10">
             Best Deal
           </span>
         )}
@@ -95,22 +95,22 @@ export default function ProductCard({ product }: { product: Product }) {
                 e.stopPropagation();
                 setShowWishlistInput(!showWishlistDropdown);
               }}
-              className={`p-2 rounded-full shadow-lg transition-all ${
-                showWishlistDropdown ? 'bg-primary-600 text-white' : 'bg-white text-gray-400 hover:text-primary-600'
+              className={`p-2 rounded-full shadow-sm transition-all ${
+                showWishlistDropdown ? 'bg-primary-600 text-white' : 'bg-white text-slate-500 hover:text-slate-900'
               }`}
             >
               <Heart className={`w-5 h-5 ${showWishlistDropdown ? 'fill-current' : ''}`} />
             </button>
             
             {showWishlistDropdown && (
-              <div className="mt-2 w-48 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 animate-in fade-in zoom-in-95 duration-200">
-                <p className="px-4 py-1 text-[10px] font-bold text-gray-400 uppercase tracking-wider">Add to List</p>
+              <div className="mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-200 py-2 animate-in fade-in zoom-in-95 duration-200">
+                <p className="px-4 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Add to List</p>
                 {(wishlists || []).map(w => (
                   <button
                     key={w._id}
                     disabled={isAdding}
                     onClick={(e) => handleAddToWishlist(e, w._id)}
-                    className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-primary-50 hover:text-primary-600 flex items-center justify-between group"
+                    className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-between group"
                   >
                     <span className="truncate">{w.name}</span>
                     <Plus className="w-3 h-3 opacity-0 group-hover:opacity-100" />
@@ -119,7 +119,7 @@ export default function ProductCard({ product }: { product: Product }) {
                 {(wishlists || []).length === 0 && (
                   <button 
                     onClick={(e) => { e.stopPropagation(); navigate('/wishlist'); }}
-                    className="w-full px-4 py-2 text-left text-xs text-primary-600 font-bold hover:bg-primary-50"
+                    className="w-full px-4 py-2 text-left text-xs text-primary-700 font-bold hover:bg-slate-50"
                   >
                     + Create a Wishlist
                   </button>
@@ -131,7 +131,7 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
       
       <div className="p-5">
-        <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-2 min-h-[3.5rem]">
+        <h3 className="text-lg font-bold text-slate-900 mb-2 line-clamp-2 min-h-[3.5rem]">
           {product.name}
         </h3>
         <div className="flex flex-wrap gap-2 mb-3">
@@ -164,10 +164,8 @@ export default function ProductCard({ product }: { product: Product }) {
             return (
               <div
                 key={p.platform}
-                className={`flex flex-col p-2 rounded-lg ${
-                  isBestDeal
-                    ? "bg-gradient-to-r from-accent-50 to-accent-100 border border-accent-200"
-                    : "bg-gray-50"
+                className={`flex flex-col p-2 rounded-lg border ${
+                  isBestDeal ? "bg-primary-50 border-primary-200" : "bg-slate-50 border-slate-200"
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
@@ -178,20 +176,20 @@ export default function ProductCard({ product }: { product: Product }) {
                           ? "bg-blue-100 text-blue-700"
                           : p.platform === "Telemart"
                           ? "bg-purple-100 text-purple-700"
-                          : "bg-gray-200 text-gray-700"
+                          : "bg-slate-200 text-slate-700"
                       }`}
                     >
                       {p.platform}
                     </span>
                     {p.rating && (
-                      <span className="text-xs text-gray-600 flex items-center">
-                        ⭐ {p.rating}
+                      <span className="text-xs text-slate-600 flex items-center">
+                        {p.rating}
                       </span>
                     )}
                   </div>
                   <span
                     className={`font-bold ${
-                      isBestDeal ? "text-accent-700 text-lg" : "text-gray-700"
+                      isBestDeal ? "text-primary-700 text-lg" : "text-slate-700"
                     }`}
                   >
                     {p.price}
@@ -200,10 +198,10 @@ export default function ProductCard({ product }: { product: Product }) {
                 
                 {/* Seller Info */}
                 <div className="mt-1 flex items-center gap-1">
-                  <span className="text-[10px] text-gray-500">Sold by:</span>
+                  <span className="text-[10px] text-slate-500">Sold by:</span>
                   <button 
                     onClick={(e) => handleSellerClick(e, p.platform, p.sellerName)}
-                    className="flex items-center gap-1 text-[10px] font-medium text-blue-600 hover:underline hover:text-blue-800 transition-colors"
+                    className="flex items-center gap-1 text-[10px] font-medium text-primary-700 hover:underline transition-colors"
                   >
                     <Store size={10} />
                     {p.sellerName || "Official Store"}

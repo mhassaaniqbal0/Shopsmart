@@ -25,20 +25,21 @@ export default function ProductDetail() {
     });
   }, [id]);
 
-  if (!product) return <div className="p-4">Loading...</div>;
+  if (!product) return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Loading...</div>;
 
   return (
-    <div className="p-6">
-      <div className="flex flex-col md:flex-row gap-8">
+    <div className="min-h-screen bg-slate-50 px-6 py-10">
+      <div className="max-w-6xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8">
+        <div className="flex flex-col md:flex-row gap-8">
 <img
   src={product.image}
   alt={product.name}
-  className="w-full max-w-xs md:max-w-sm lg:max-w-md mx-auto rounded shadow"
+  className="w-full max-w-xs md:max-w-sm lg:max-w-md mx-auto rounded-xl border border-slate-200 bg-slate-50 p-4"
 />
 
  <div className="flex-1">
-          <h1 className="text-3xl font-bold mb-4">{product.name}</h1>
-          <ul className="mb-4">
+          <h1 className="text-3xl font-bold mb-4 text-slate-900">{product.name}</h1>
+          <ul className="mb-4 space-y-1 text-slate-700">
             {product.platformPrices.map((p) => (
               <li key={p.platform}>
                 <span className="font-medium">{p.platform}:</span> {p.price}
@@ -47,14 +48,14 @@ export default function ProductDetail() {
           </ul>
 
           {/* Placeholder Price Prediction */}
-          <div className="mt-4 text-green-600 font-semibold">
-            ✅ Suggestion: Best time to buy now!
+          <div className="mt-4 text-primary-700 font-semibold">
+            Suggestion: Best time to buy now.
           </div>
           
           <div className="mt-6 flex flex-wrap gap-4">
             <button
               onClick={() => recordPurchase()}
-              className="bg-green-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-green-700 transition-colors shadow-md"
+              className="bg-primary-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-primary-700 transition-colors shadow-sm"
             >
               Simulate Purchase
             </button>
@@ -64,7 +65,7 @@ export default function ProductDetail() {
                       alert("Product Promoted successfully!");
                   }
               }}
-              className="bg-purple-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-purple-700 transition-colors shadow-md"
+              className="bg-slate-900 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-slate-800 transition-colors shadow-sm"
             >
               Promote Product (100 Coins)
             </button>
@@ -74,14 +75,15 @@ export default function ProductDetail() {
 
       {/* Price Chart Placeholder */}
       <div className="mt-8">
-        <h2 className="text-xl font-semibold mb-2">Price History</h2>
+        <h2 className="text-xl font-semibold mb-3 text-slate-900">Price History</h2>
         <PriceChart />
       </div>
 
       {/* Reviews */}
       <div className="mt-8">
-        <h2 className="text-xl font-semibold mb-2">Reviews</h2>
+        <h2 className="text-xl font-semibold mb-2 text-slate-900">Reviews</h2>
         
+      </div>
       </div>
     </div>
   );

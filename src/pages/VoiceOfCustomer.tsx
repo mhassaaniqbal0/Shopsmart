@@ -194,9 +194,7 @@ const VoiceOfCustomer: React.FC = () => {
       
       <main className="flex-grow max-w-7xl mx-auto px-4 py-12 w-full">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-extrabold text-gray-900 mb-4 bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent">
-            Voice of Customer
-          </h1>
+          <h1 className="text-4xl font-extrabold text-slate-900 mb-4">Voice of Customer</h1>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
             Your feedback drives our innovation. Share your thoughts, report issues, or suggest new features to help us make ShopSmart better for everyone.
           </p>
@@ -206,7 +204,7 @@ const VoiceOfCustomer: React.FC = () => {
           {/* Left Column: Community Discussions */}
           <div className="lg:col-span-2 space-y-8">
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
-              <div className="p-6 bg-gradient-to-r from-primary-600 to-secondary-600 text-white">
+              <div className="p-6 bg-slate-900 text-white">
                 <div className="flex items-center space-x-2">
                   <MessageSquare className="w-6 h-6" />
                   <h2 className="text-xl font-bold">Community Discussions</h2>
@@ -257,7 +255,7 @@ const VoiceOfCustomer: React.FC = () => {
                         </div>
                         <button
                           type="submit"
-                          className="flex items-center space-x-2 px-6 py-2 bg-gradient-to-r from-primary-600 to-secondary-600 text-white rounded-lg font-bold shadow-lg shadow-primary-500/30 hover:shadow-primary-500/50 transform hover:-translate-y-0.5 transition-all"
+                          className="flex items-center space-x-2 px-6 py-2 bg-primary-600 hover:bg-primary-700 transition-colors text-white rounded-lg font-bold shadow-sm"
                         >
                           <Send className="w-4 h-4" />
                           <span>Post Comment</span>
@@ -402,7 +400,7 @@ const VoiceOfCustomer: React.FC = () => {
           {/* Right Column: Feedback & Support */}
           <div className="space-y-8">
             <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
-              <div className="p-6 bg-gradient-to-r from-secondary-600 to-primary-600 text-white">
+              <div className="p-6 bg-slate-900 text-white">
                 <div className="flex items-center space-x-2">
                   <HelpCircle className="w-6 h-6" />
                   <h2 className="text-xl font-bold">Feedback & Support</h2>
@@ -460,7 +458,7 @@ const VoiceOfCustomer: React.FC = () => {
 
                     <button
                       type="submit"
-                      className="w-full py-4 bg-gradient-to-r from-secondary-600 to-primary-600 text-white rounded-xl font-bold shadow-lg shadow-secondary-500/30 hover:shadow-secondary-500/50 transform hover:-translate-y-1 transition-all flex items-center justify-center space-x-2"
+                      className="w-full py-4 bg-primary-600 hover:bg-primary-700 transition-colors text-white rounded-xl font-bold shadow-sm flex items-center justify-center space-x-2"
                     >
                       <Send className="w-5 h-5" />
                       <span>Submit Feedback</span>
@@ -471,11 +469,10 @@ const VoiceOfCustomer: React.FC = () => {
             </div>
 
             {/* Quick Support Card */}
-            <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl group-hover:bg-white/20 transition-all duration-500"></div>
-              <h3 className="text-xl font-bold mb-4 relative z-10">Need Instant Help?</h3>
-              <p className="text-gray-300 text-sm mb-6 relative z-10">Our support team is available 24/7 to help you with any queries.</p>
-              <button className="w-full py-3 bg-white text-gray-900 rounded-xl font-bold hover:bg-gray-100 transition-colors relative z-10">
+            <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-sm border border-slate-800">
+              <h3 className="text-xl font-bold mb-4">Need Instant Help?</h3>
+              <p className="text-slate-300 text-sm mb-6">Our support team is available 24/7 to help you with any queries.</p>
+              <button className="w-full py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-slate-100 transition-colors">
                 Chat with Support
               </button>
             </div>

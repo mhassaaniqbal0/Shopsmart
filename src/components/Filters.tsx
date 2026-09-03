@@ -32,20 +32,20 @@ export default function Filters({ onFilter }: Props) {
   };
 
   return (
-    <div className="bg-white border p-4 rounded-lg mb-6 shadow space-y-4">
-      <h2 className="font-semibold text-lg text-pink-800">Filters</h2>
+    <div className="bg-white border border-slate-200 p-5 rounded-2xl mb-6 shadow-sm space-y-5">
+      <h2 className="font-semibold text-lg text-slate-900">Filters</h2>
 
       <div className="flex gap-4">
         <input
           type="number"
-          className="border p-2 rounded w-full"
+          className="border border-slate-300 p-2.5 rounded-lg w-full bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           placeholder="Min Price"
           value={minPrice}
           onChange={(e) => setMinPrice(Number(e.target.value))}
         />
         <input
           type="number"
-          className="border p-2 rounded w-full"
+          className="border border-slate-300 p-2.5 rounded-lg w-full bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           placeholder="Max Price"
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
@@ -87,7 +87,7 @@ export default function Filters({ onFilter }: Props) {
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
-          className="border p-2 rounded w-full"
+          className="border border-slate-300 p-2.5 rounded-lg w-full bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
         >
           <option value="">None</option>
           <option value="priceLow">Price: Low to High</option>
@@ -98,7 +98,7 @@ export default function Filters({ onFilter }: Props) {
 
       <button
         onClick={applyFilters}
-        className="bg-pink-600 text-white py-2 px-4 rounded hover:bg-pink-700"
+        className="bg-primary-600 text-white py-2.5 px-4 rounded-lg font-semibold hover:bg-primary-700 transition-colors"
       >
         Apply Filters
       </button>

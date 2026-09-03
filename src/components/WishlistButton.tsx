@@ -46,7 +46,7 @@ const WishlistButton: React.FC<WishlistButtonProps> = ({
           lastKnownPrice,
           targetPrice,
         });
-        toast.success("Added to Wishlist ❤️");
+        toast.success("Added to Wishlist");
         setIsInWishlist(true);
       }
     } catch (err: any) {
@@ -64,13 +64,13 @@ const WishlistButton: React.FC<WishlistButtonProps> = ({
       className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all 
       ${
         isInWishlist
-          ? "bg-pink-500 text-white hover:bg-pink-600"
-          : "bg-gray-100 text-gray-700 hover:bg-pink-100 hover:text-pink-600"
+          ? "bg-primary-600 text-white hover:bg-primary-700"
+          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
       }`}
     >
       <Heart
         className={`h-4 w-4 transition-transform ${
-          isInWishlist ? "fill-white scale-110" : "stroke-pink-600"
+          isInWishlist ? "fill-white scale-110" : "stroke-slate-700"
         }`}
       />
       {loading ? "Please wait..." : isInWishlist ? "Wishlisted" : "Add to Wishlist"}
