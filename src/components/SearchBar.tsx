@@ -24,6 +24,7 @@ function SearchBar({ onSearch }: Props) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const API_BASE = "http://localhost:5000/api";
 
@@ -80,14 +81,32 @@ function SearchBar({ onSearch }: Props) {
     }
   }, [query]);
 
+  // When the dropdown opens, make sure it's fully scrolled into view instead
+  // of being cut off at the bottom of the viewport (e.g. right under the hero
+  // search bar on first load).
+  useEffect(() => {
+    if (showSuggestions) {
+      requestAnimationFrame(() => {
+        dropdownRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+  }, [showSuggestions]);
+
   const fetchSuggestions = async (searchQuery: string) => {
     try {
       // Mock suggestions - replace with actual API call
-      const mockSuggestions: SearchSuggestion[] = [
-        { text: `${searchQuery} laptop`, type: "product" },
-        { text: `${searchQuery} phone`, type: "product" },
-        { text: `${searchQuery} accessories`, type: "category" },
-      ].filter((s) => s.text.toLowerCase().includes(searchQuery.toLowerCase()));
+      const trimmedQuery = searchQuery.trim();
+      const queryLower = trimmedQuery.toLowerCase();
+      const suffixes: { word: string; type: SearchSuggestion["type"] }[] = [
+        { word: "laptop", type: "product" },
+        { word: "phone", type: "product" },
+        { word: "accessories", type: "category" },
+      ];
+      const mockSuggestions: SearchSuggestion[] = suffixes
+        // Don't suggest a word the user already typed (e.g. typing "laptop"
+        // shouldn't produce the redundant "laptop laptop").
+        .filter(({ word }) => !queryLower.includes(word.toLowerCase()))
+        .map(({ word, type }) => ({ text: `${trimmedQuery} ${word}`, type }));
 
       // If you have a backend API:
       // const res = await axios.get(`${API_BASE}/search/suggestions?q=${searchQuery}`);
@@ -250,7 +269,7 @@ function SearchBar({ onSearch }: Props) {
           <input
             ref={searchInputRef}
             type="text"
-            className="w-full pl-12 pr-32 py-3 rounded-lg bg-white text-gray-900 placeholder-gray-500 border-2 border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 shadow-sm transition-all"
+            className="w-full pl-12 pr-32 py-3 rounded-lg bg-white text-slate-900 placeholder-slate-500 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 shadow-sm transition-all"
             placeholder="Search for laptops, phones, electronics..."
             value={query}
             onChange={(e) => {
@@ -291,8 +310,8 @@ function SearchBar({ onSearch }: Props) {
               onClick={handleVoiceSearch}
               className={`p-2 transition-colors ${
                 isListening
-                  ? "text-red-600 animate-pulse"
-                  : "text-gray-400 hover:text-primary-600"
+                  ? "text-primary-700"
+                  : "text-slate-400 hover:text-primary-600"
               }`}
               title="Voice search"
             >
@@ -324,7 +343,7 @@ function SearchBar({ onSearch }: Props) {
 
         <button
           onClick={handleSubmit}
-          className="px-6 py-3 bg-gradient-to-r from-primary-600 to-secondary-600 text-white font-semibold rounded-lg hover:from-primary-700 hover:to-secondary-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+          className="px-6 py-3 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700 transition-colors shadow-sm"
         >
           Search
         </button>
@@ -333,7 +352,7 @@ function SearchBar({ onSearch }: Props) {
       {/* Image Preview Modal */}
       {imagePreview && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full border border-slate-200 shadow-xl">
             <h3 className="text-lg font-bold mb-4">Image Search Preview</h3>
             <div className="relative">
               <img
@@ -354,7 +373,7 @@ function SearchBar({ onSearch }: Props) {
               <button
                 onClick={handleImageSearch}
                 disabled={isImageSearching}
-                className={`flex-1 px-4 py-2 bg-gradient-to-r from-primary-600 to-secondary-600 text-white font-semibold rounded-lg hover:from-primary-700 hover:to-secondary-700 transition-all ${
+                className={`flex-1 px-4 py-2 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700 transition-colors ${
                   isImageSearching ? "opacity-50 cursor-not-allowed" : ""
                 }`}
               >
@@ -381,12 +400,16 @@ function SearchBar({ onSearch }: Props) {
 
       {/* Suggestions Dropdown */}
       {showSuggestions && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-2xl border border-gray-200 z-[100] max-h-96 overflow-y-auto">
+        <div
+          ref={dropdownRef}
+          className="absolute top-full left-0 right-0 mt-3 bg-white rounded-lg shadow-xl border border-slate-200 z-[100] overflow-hidden"
+        >
+        <div className="max-h-96 overflow-y-auto">
           {/* Autocomplete Suggestions */}
           {query.trim().length > 0 && suggestions.length > 0 && (
             <div className="p-2">
               <div className="text-xs font-semibold text-gray-500 px-3 py-2">
-                Suggestions
+                History
               </div>
               {suggestions.map((suggestion, index) => (
                 <button
@@ -462,7 +485,7 @@ function SearchBar({ onSearch }: Props) {
           {query.trim().length === 0 && trendingProducts.length > 0 && (
             <div className="p-2 border-t border-gray-200">
               <div className="text-xs font-semibold text-gray-500 px-3 py-2">
-                🔥 Trending Products
+                Trending Products
               </div>
               {trendingProducts.map((product, index) => (
                 <button
@@ -488,6 +511,7 @@ function SearchBar({ onSearch }: Props) {
                 No suggestions found
               </div>
             )}
+        </div>
         </div>
       )}
 
