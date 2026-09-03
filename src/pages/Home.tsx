@@ -1,4 +1,14 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import SearchBar from "../components/SearchBar";
@@ -9,8 +19,25 @@ import { type Product } from "../types/Product";
 import groceryStatic from "../assets/grocery-static.png";
 import groceryGif from "../assets/grocery.gif";
 import ProductComparison from "../components/ProductComparison";
+import PhoneComparison from "../components/PhoneComparison";
 import { searchService } from "../services/searchService";
 import { useAuth } from "../context/AuthContext";
+
+type UnknownRecord = Record<string, unknown>;
+
+type RecommendationItem = UnknownRecord;
+
+interface ProductDetailResponse {
+  masterProduct?: UnknownRecord;
+  offers?: UnknownRecord[];
+  recommendations?: UnknownRecord;
+  reviewSummary?: UnknownRecord;
+  priceHistory?: Record<string, UnknownRecord[]>;
+  similarProducts?: RecommendationItem[];
+  personalizedRecommendations?: RecommendationItem[];
+  regionalTrends?: RecommendationItem[];
+  alsoBought?: RecommendationItem[];
+}
 
 const fallbackProducts: Product[] = [
     {
@@ -124,6 +151,80 @@ export default function Home() {
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [allProducts, setAllProducts] = useState<Product[]>(fallbackProducts);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>(fallbackProducts);
+  const [productDetail, setProductDetail] = useState<ProductDetailResponse | null>(null);
+  const [productDetailLoading, setProductDetailLoading] = useState(false);
+  const [productDetailError, setProductDetailError] = useState<string>("");
+  const isSearching = query.trim().length > 0;
+  const [historyRange, setHistoryRange] = useState<30 | 60 | 90>(30);
+
+  const asRecord = (v: unknown): UnknownRecord => (v && typeof v === "object" ? (v as UnknownRecord) : {});
+  const getString = (o: UnknownRecord, key: string) => (typeof o[key] === "string" ? (o[key] as string) : "");
+  const getNumber = (o: UnknownRecord, key: string) => (typeof o[key] === "number" ? (o[key] as number) : null);
+
+  const normalizeRecItem = (p: unknown) => {
+    const o = asRecord(p);
+    const bestOffer = asRecord(o.bestOffer);
+
+    const id = String(getString(o, "_id") || getString(o, "id") || getString(o, "masterProductId") || getString(o, "productId"));
+    const title = String(getString(o, "title") || getString(o, "name") || getString(o, "productName")).trim();
+    const image = String(getString(o, "image") || getString(o, "productImage")).trim();
+    const platform = String(getString(o, "platform") || getString(o, "sourcePlatform") || getString(bestOffer, "platform")).trim();
+    const rating = getNumber(o, "rating") ?? getNumber(o, "avgRating");
+    const priceText =
+      String(getString(o, "priceText")).trim() ||
+      (typeof o.price === "number"
+        ? `Rs. ${(o.price as number).toLocaleString("en-PK")}`
+        : typeof o.price === "string"
+          ? (o.price as string)
+          : "") ||
+      (typeof o.priceMin === "number" ? `${typeof o.currency === "string" ? o.currency : ""} ${o.priceMin}`.trim() : "");
+    return { id, title, image, platform, rating, priceText, raw: o };
+  };
+
+  const renderRecSection = (opts: {
+    title: string;
+    subtitle: string;
+    items: unknown[];
+  }) => {
+    const items = Array.isArray(opts.items) ? opts.items.map(normalizeRecItem).filter((x) => x.title) : [];
+    return (
+      <div className="mt-8">
+        <h3 className="text-lg font-extrabold text-gray-900">{opts.title}</h3>
+        <p className="text-sm text-gray-600 mt-1">{opts.subtitle}</p>
+        {items.length ? (
+          <div className="mt-4 flex gap-4 overflow-x-auto pb-2">
+            {items.slice(0, 20).map((x) => (
+              <button
+                key={x.id || x.title}
+                onClick={() => handleSearch(x.title)}
+                className="min-w-[220px] max-w-[220px] bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-md transition-shadow text-left overflow-hidden"
+              >
+                <div className="h-32 bg-gray-50 border-b border-gray-100 flex items-center justify-center">
+                  {x.image ? (
+                    <img src={x.image} alt={x.title} className="h-32 w-full object-contain" />
+                  ) : (
+                    <div className="text-gray-400 font-semibold">No image</div>
+                  )}
+                </div>
+                <div className="p-4">
+                  <p className="text-sm font-extrabold text-gray-900 line-clamp-2 min-h-[2.5rem]">{x.title}</p>
+                  <p className="text-sm font-bold text-gray-900 mt-2">{x.priceText || "N/A"}</p>
+                  <p className="text-xs text-gray-600 mt-1">
+                    {x.platform ? x.platform : "Multiple platforms"}
+                    {typeof x.rating === "number" ? ` • Rating ${x.rating}` : ""}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 bg-gray-50 border border-gray-100 rounded-2xl p-6 text-sm text-gray-600">
+            No recommendations available yet for this section.
+          </div>
+        )}
+      </div>
+    );
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -250,13 +351,51 @@ export default function Home() {
     };
   }, [isAuthenticated, user]);
 
-  const handleSearch = (q: string) => {
-    setQuery(q);
-    const result = allProducts.filter((p) =>
-      p.name.toLowerCase().includes(q.toLowerCase())
-    );
+  function handleSearch(q: string) {
+    const trimmed = q.trim();
+    setQuery(trimmed);
+
+    const result = allProducts.filter((p) => p.name.toLowerCase().includes(trimmed.toLowerCase()));
     setFilteredProducts(result);
-  };
+
+    const qLower = trimmed.toLowerCase();
+    const isLaptop = qLower.includes("laptop");
+    const isPhone = qLower.includes("phone") || qLower.includes("mobile");
+    if (!trimmed || isLaptop || isPhone) {
+      setProductDetail(null);
+      setProductDetailError("");
+      setProductDetailLoading(false);
+      return;
+    }
+
+    setProductDetailLoading(true);
+    setProductDetailError("");
+    setProductDetail(null);
+    axios
+      .get(`http://localhost:5000/api/product-detail`, {
+        params: {
+          q: trimmed,
+          userId: isAuthenticated && user ? String(user._id || user.id || "") : "",
+          region: "Rawalpindi",
+          fast: true,
+        },
+        timeout: 20000,
+      })
+      .then((res) => {
+        setProductDetail(res.data || null);
+      })
+      .catch((err) => {
+        const msg =
+          err?.response?.data?.message ||
+          (typeof err?.message === "string" ? err.message : "") ||
+          "Failed to load product detail";
+        setProductDetailError(msg);
+        setProductDetail(null);
+      })
+      .finally(() => {
+        setProductDetailLoading(false);
+      });
+  }
   const applyFilters = (filters: {
     minPrice: number;
     maxPrice: number;
@@ -304,53 +443,47 @@ export default function Home() {
 
   return (
     <>
-      {/* Seasonal Event Banner */}
-      <div className="bg-gradient-to-r from-pink-500 to-orange-500 text-white py-2 px-4 text-center font-bold animate-pulse">
-        🎉 Summer Sale! Buy 3 products and get 500 Coins! Use coins to promote your listings! 🌞
-      </div>
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-primary-50 via-white to-secondary-50 py-16 md:py-24 px-6 overflow-visible">
-        <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-        <div className="max-w-7xl mx-auto relative z-10">
+      <section className="relative bg-slate-50 py-14 md:py-20 px-6 overflow-visible">
+        <div className="max-w-7xl mx-auto relative z-30">
           <div className="flex flex-col md:flex-row items-center gap-12">
             <div className="flex-1 text-center md:text-left">
               <div className="inline-block mb-4">
-                <span className="bg-gradient-to-r from-primary-600 to-secondary-600 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-lg">
-                  🎯 Smart Price Comparison
+                <span className="bg-slate-900 text-white text-sm font-semibold px-4 py-2 rounded-full shadow-sm">
+                  Smart Price Comparison
                 </span>
               </div>
               <h1 className="text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
-                <span className="bg-gradient-to-r from-primary-600 via-secondary-600 to-accent-600 bg-clip-text text-transparent">
-                  Find the Best Deals
-                </span>
+                <span className="text-slate-900">Find the Best Deals</span>
                 <br />
-                <span className="text-gray-900">in Pakistan</span>
+                <span className="text-slate-900">in Pakistan</span>
               </h1>
-              <p className="text-xl text-gray-600 mb-8 max-w-2xl">
+              <p className="text-lg md:text-xl text-slate-600 mb-8 max-w-2xl">
                 Compare prices from Daraz, Telemart & more. Save money with live price tracking and smart recommendations.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 max-w-2xl relative z-20">
-                <div className="flex-1 relative">
+              <div className="flex flex-row flex-nowrap gap-2 sm:gap-4 max-w-2xl relative z-20">
+                <div className="flex-1 relative min-w-0">
                   <SearchBar onSearch={handleSearch} />
                 </div>
                 <button
                   onClick={() => setFiltersVisible(!filtersVisible)}
-                  className="px-6 py-3 bg-white border-2 border-primary-200 text-primary-700 font-semibold rounded-lg hover:bg-primary-50 hover:border-primary-300 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+                  title="Filters"
+                  className="shrink-0 px-3 sm:px-6 py-3 bg-white border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50 transition-colors shadow-sm flex items-center justify-center gap-2"
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
                   </svg>
-                  Filters
+                  <span className="hidden sm:inline">Filters</span>
                 </button>
               </div>
             </div>
 
             <div className="w-full md:w-1/2 flex justify-center items-center">
               <div className="relative w-[350px] h-[350px] group">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary-200 to-secondary-200 rounded-3xl transform rotate-6 group-hover:rotate-12 transition-transform duration-500"></div>
-                <div className="relative w-full h-full bg-white rounded-3xl shadow-2xl p-8 flex items-center justify-center">
+                <div className="absolute inset-0 bg-primary-100 rounded-3xl transform rotate-6 group-hover:rotate-12 transition-transform duration-500"></div>
+                <div className="relative w-full h-full bg-white rounded-3xl shadow-lg border border-slate-200 p-8 flex items-center justify-center">
                   <img
                     src={groceryStatic}
                     alt="Grocery Static"
@@ -375,45 +508,272 @@ export default function Home() {
       )}
 
       {/* Flash Deals */}
-      <section className="px-6 py-12 bg-gray-50 relative z-10">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row items-end justify-between mb-8 gap-4">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <h2 className="text-3xl md:text-4xl font-bold text-gray-900">
-                  ⚡ Flash Deals
-                </h2>
-                <span className="bg-red-100 text-red-600 text-sm font-bold px-3 py-1 rounded-full animate-pulse">
-                  Live Now
-                </span>
+      {!isSearching ? (
+        <section className="px-6 py-12 bg-slate-50 relative z-10">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col md:flex-row items-end justify-between mb-8 gap-4">
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <h2 className="text-3xl md:text-4xl font-bold text-slate-900">Flash Deals</h2>
+                  <span className="bg-primary-50 text-primary-700 text-sm font-semibold px-3 py-1 rounded-full border border-primary-100">
+                    Live
+                  </span>
+                </div>
+                <p className="text-slate-600">Limited-time prices from partner platforms.</p>
               </div>
-              <p className="text-gray-600">Hurry! Best prices expiring soon.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              {filteredProducts.map((product) => (
+                <div key={product.id} onClick={() => setSelectedProduct(product)}>
+                  <ProductCard product={product} />
+                </div>
+              ))}
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {filteredProducts.map((product) => (
-              <div key={product.id} onClick={() => setSelectedProduct(product)}>
-                <ProductCard product={product} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
-      {(query?.trim() === "Laptop" ||query?.trim() === "laptop" ) ? (
-  <section className="px-6 py-8 bg-white">
-    <h2 className="text-2xl font-semibold mb-4 text-pink-800">Price Comparison</h2>
-    <ProductComparison />
-  </section>
-):(
-  <div className="flex flex-col justify-center items-center mt-10">
- <p className="text-lg text-black mb-6 text-center">
-             No product available
-            </p>
-  </div>
- 
-)}
+      {query.trim().toLowerCase().includes("laptop") ? (
+        <section className="px-6 py-8 bg-white">
+          <h2 className="text-2xl font-semibold mb-4 text-slate-900">Price Comparison</h2>
+          <ProductComparison />
+        </section>
+      ) : query.trim().toLowerCase().includes("phone") || query.trim().toLowerCase().includes("mobile") ? (
+        <section className="px-6 py-8 bg-white">
+          <h2 className="text-2xl font-semibold mb-4 text-slate-900">Price Comparison</h2>
+          <PhoneComparison />
+        </section>
+      ) : (
+        <section className="px-6 py-10 bg-white">
+          <div className="max-w-7xl mx-auto">
+            {!query.trim() ? null : productDetailLoading ? (
+              <div className="bg-gray-50 border border-gray-100 rounded-2xl p-10 text-center text-gray-700 font-semibold">
+                Loading product details...
+              </div>
+            ) : productDetail ? (
+              <div className="bg-white border border-gray-100 rounded-2xl shadow-lg p-6">
+                <div className="flex flex-col md:flex-row gap-6">
+                  <div className="w-full md:w-72 bg-gray-50 border border-gray-100 rounded-2xl p-4 flex items-center justify-center">
+                    {productDetail.masterProduct?.image ? (
+                      <img
+                        src={productDetail.masterProduct.image}
+                        alt={productDetail.masterProduct?.title || "Product"}
+                        className="w-full h-56 object-contain"
+                      />
+                    ) : (
+                      <div className="text-gray-400 font-semibold">No image</div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <h2 className="text-2xl font-extrabold text-gray-900 break-words">{productDetail.masterProduct?.title || query}</h2>
+                    <p className="text-sm text-gray-600 mt-1">
+                      {productDetail.masterProduct?.brand ? `${productDetail.masterProduct.brand} ` : ""}
+                      {productDetail.masterProduct?.model ? productDetail.masterProduct.model : ""}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <div className="px-4 py-2 rounded-xl bg-gray-50 border border-gray-100">
+                        <p className="text-xs text-gray-500 font-semibold">Avg Rating</p>
+                        <p className="text-sm font-bold text-gray-900">{productDetail.reviewSummary?.avgRating ?? "N/A"}</p>
+                      </div>
+                      <div className="px-4 py-2 rounded-xl bg-gray-50 border border-gray-100">
+                        <p className="text-xs text-gray-500 font-semibold">Total Reviews</p>
+                        <p className="text-sm font-bold text-gray-900">{productDetail.reviewSummary?.totalReviews ?? 0}</p>
+                      </div>
+                      <div className="px-4 py-2 rounded-xl bg-gray-50 border border-gray-100">
+                        <p className="text-xs text-gray-500 font-semibold">Category</p>
+                        <p className="text-sm font-bold text-gray-900">{productDetail.masterProduct?.category || "general"}</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
+                        <p className="text-sm font-bold text-gray-900 mb-1">Best Value</p>
+                        <p className="text-xs text-gray-600">
+                          {productDetail.recommendations?.bestValue?.platform
+                            ? `${productDetail.recommendations.bestValue.platform}`
+                            : "N/A"}
+                        </p>
+                      </div>
+                      <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
+                        <p className="text-sm font-bold text-gray-900 mb-1">Best Seller</p>
+                        <p className="text-xs text-gray-600">
+                          {productDetail.recommendations?.bestSeller?.platform
+                            ? `${productDetail.recommendations.bestSeller.platform}`
+                            : "N/A"}
+                        </p>
+                      </div>
+                      <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
+                        <p className="text-sm font-bold text-gray-900 mb-1">Fastest Delivery</p>
+                        <p className="text-xs text-gray-600">
+                          {productDetail.recommendations?.fastestDelivery?.platform
+                            ? `${productDetail.recommendations.fastestDelivery.platform}`
+                            : "N/A"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-8">
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <h3 className="text-lg font-extrabold text-gray-900">Price History</h3>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setHistoryRange(30)}
+                        className={`px-3 py-1 rounded-lg text-sm font-bold border ${
+                          historyRange === 30 ? "bg-primary-600 text-white border-primary-600" : "bg-white text-gray-700 border-gray-200"
+                        }`}
+                      >
+                        30D
+                      </button>
+                      <button
+                        onClick={() => setHistoryRange(60)}
+                        className={`px-3 py-1 rounded-lg text-sm font-bold border ${
+                          historyRange === 60 ? "bg-primary-600 text-white border-primary-600" : "bg-white text-gray-700 border-gray-200"
+                        }`}
+                      >
+                        60D
+                      </button>
+                      <button
+                        onClick={() => setHistoryRange(90)}
+                        className={`px-3 py-1 rounded-lg text-sm font-bold border ${
+                          historyRange === 90 ? "bg-primary-600 text-white border-primary-600" : "bg-white text-gray-700 border-gray-200"
+                        }`}
+                      >
+                        90D
+                      </button>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const key = historyRange === 30 ? "days30" : historyRange === 60 ? "days60" : "days90";
+                    const rows = Array.isArray(productDetail.priceHistory?.[key]) ? productDetail.priceHistory[key] : [];
+                    const data = rows
+                      .map((r) => {
+                        const rr = asRecord(r);
+                        return {
+                          date: String(getString(rr, "date") || ""),
+                          min: getNumber(rr, "priceMin"),
+                          max: getNumber(rr, "priceMax"),
+                          currency: String(getString(rr, "currency") || ""),
+                        };
+                      })
+                      .filter((x) => x.date && (typeof x.min === "number" || typeof x.max === "number"));
+
+                    return data.length ? (
+                      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 h-72">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <LineChart data={data}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="date" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+                            <YAxis tick={{ fontSize: 11 }} />
+                            <Tooltip />
+                            <Line type="monotone" dataKey="min" stroke="#4f46e5" strokeWidth={2} dot={false} name="Min" />
+                            <Line type="monotone" dataKey="max" stroke="#334155" strokeWidth={2} dot={false} name="Max" />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    ) : (
+                      <div className="bg-gray-50 border border-gray-100 rounded-2xl p-10 text-center text-gray-700 font-semibold">
+                        No price history yet.
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                <div className="mt-8">
+                  <h3 className="text-lg font-extrabold text-gray-900 mb-3">All Listings</h3>
+                  {Array.isArray(productDetail.offers) && productDetail.offers.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {productDetail.offers.slice(0, 8).map((o, idx: number) => {
+                        const oo = asRecord(o);
+                        const platform = getString(oo, "platform");
+                        const title = getString(oo, "title");
+                        const priceText = getString(oo, "priceText");
+                        const rating = getNumber(oo, "rating");
+                        const reviewsCount = getNumber(oo, "reviewsCount");
+                        const deliveryText = getString(oo, "deliveryText");
+                        const availability = getString(oo, "availability");
+                        const label = getString(oo, "label");
+                        const listingUrl = getString(oo, "listingUrl");
+
+                        return (
+                          <div key={idx} className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-gray-500">{platform}</p>
+                              <p className="text-sm font-bold text-gray-900 truncate">{title}</p>
+                              <p className="text-sm font-extrabold text-gray-900 mt-2">{priceText || "N/A"}</p>
+                              <p className="text-xs text-gray-600 mt-1">
+                                {typeof rating === "number" ? `Rating ${rating}` : "Rating N/A"} •{" "}
+                                {typeof reviewsCount === "number" ? `${reviewsCount} reviews` : "reviews N/A"}
+                              </p>
+                              {deliveryText ? <p className="text-xs text-gray-600 mt-1">Delivery: {deliveryText}</p> : null}
+                              {availability ? <p className="text-xs text-gray-600 mt-1">Availability: {availability}</p> : null}
+                            </div>
+                            <div className="flex flex-col items-end gap-2">
+                              {label ? (
+                                <span className="text-xs font-bold px-2 py-1 rounded-full bg-primary-100 text-primary-700">
+                                  {label}
+                                </span>
+                              ) : null}
+                              <a
+                                href={listingUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-sm font-bold text-primary-700 hover:underline"
+                              >
+                                Open
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="bg-gray-50 border border-gray-100 rounded-2xl p-10 text-center text-gray-700 font-semibold">
+                      No listings found.
+                    </div>
+                  )}
+                </div>
+
+                {renderRecSection({
+                  title: "Similar Products",
+                  subtitle: "Based on category, brand, and specifications similarity.",
+                  items: productDetail.similarProducts || [],
+                })}
+
+                {renderRecSection({
+                  title: "Recommended for You",
+                  subtitle: "Based on your browsing history and preferences.",
+                  items: productDetail.personalizedRecommendations || [],
+                })}
+
+                {renderRecSection({
+                  title: "Trending in Your Area (Rawalpindi)",
+                  subtitle: "Based on popular products viewed and purchased in your region.",
+                  items: productDetail.regionalTrends || [],
+                })}
+
+                {renderRecSection({
+                  title: "People Also Bought",
+                  subtitle: "Based on products frequently bought together with this item.",
+                  items: productDetail.alsoBought || [],
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-col justify-center items-center">
+                <p className="text-lg text-black mb-2 text-center">No product available</p>
+                {productDetailError ? <p className="text-sm text-gray-600 text-center">{productDetailError}</p> : null}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       <Footer />
     </>
   );
