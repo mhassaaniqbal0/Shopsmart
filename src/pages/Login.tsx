@@ -152,42 +152,38 @@ export default function Login() {
 
   // ==================== RENDER ====================
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-primary-50 via-white to-secondary-50 px-4 py-12">
-      <div className="bg-white p-8 md:p-10 rounded-2xl shadow-2xl w-full max-w-md space-y-6 border border-gray-100">
+    <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4 py-12">
+      <div className="bg-white p-8 md:p-10 rounded-2xl shadow-sm w-full max-w-md space-y-6 border border-slate-200">
         {!twoFactorMode ? (
           <>
             <div className="text-center mb-6">
-              <div className="inline-block w-16 h-16 bg-gradient-to-br from-primary-600 via-primary-500 to-secondary-600 rounded-2xl flex items-center justify-center mb-4 shadow-xl shadow-primary-500/30 relative overflow-hidden group">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
-                <span className="text-white font-extrabold text-3xl relative z-10 tracking-tight drop-shadow-lg">S</span>
-                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              <div className="inline-block w-12 h-12 bg-primary-600 rounded-xl flex items-center justify-center mb-4 shadow-sm">
+                <span className="text-white font-bold text-2xl tracking-tight">S</span>
               </div>
-              <h2 className="text-3xl font-bold bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent mb-2">
-                Welcome Back
-              </h2>
-              <p className="text-gray-600">Sign in to continue to ShopSmart</p>
+              <h2 className="text-3xl font-bold text-slate-900 mb-2">Welcome Back</h2>
+              <p className="text-slate-600">Sign in to continue to ShopSmart</p>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
-                  className="w-full p-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
+                  className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                <label className="block text-sm font-medium text-slate-700 mb-2">Password</label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full p-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
+                  className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
                 />
               </div>
             </div>
@@ -195,20 +191,20 @@ export default function Login() {
             <button
               onClick={handleLogin}
               disabled={loading}
-              className={`w-full py-3 rounded-lg text-white font-semibold shadow-lg transition-all ${
+              className={`w-full py-3 rounded-lg text-white font-semibold shadow-sm transition-colors ${
                 loading
                   ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-gradient-to-r from-primary-600 to-secondary-600 hover:from-primary-700 hover:to-secondary-700 transform hover:-translate-y-0.5"
+                  : "bg-primary-600 hover:bg-primary-700"
               }`}
             >
               {loading ? "Logging in..." : "Login"}
             </button>
 
             <div className="flex justify-between items-center text-sm pt-2">
-              <a href="/register" className="text-primary-600 hover:text-primary-700 font-medium">
+              <a href="/register" className="text-primary-700 hover:text-primary-800 font-medium">
                 Create account
               </a>
-              <a href="/forgot-password" className="text-gray-600 hover:text-gray-900">
+              <a href="/forgot-password" className="text-slate-600 hover:text-slate-900">
                 Forgot password?
               </a>
             </div>
@@ -218,7 +214,7 @@ export default function Login() {
                 <div className="w-full border-t border-gray-300"></div>
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">Or continue with</span>
+                <span className="px-2 bg-white text-slate-500">Or continue with</span>
               </div>
             </div>
 
@@ -231,24 +227,24 @@ export default function Login() {
         ) : (
           <>
             <div className="text-center mb-6">
-              <div className="inline-block w-16 h-16 bg-gradient-to-br from-primary-600 to-secondary-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg">
-                <span className="text-white text-2xl">🔐</span>
+              <div className="inline-block w-12 h-12 bg-primary-600 rounded-xl flex items-center justify-center mb-4 shadow-sm">
+                <span className="text-white font-bold text-lg">2FA</span>
               </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Two-Factor Authentication</h2>
-              <p className="text-sm text-gray-600">
+              <h2 className="text-2xl font-bold text-slate-900 mb-2">Two-Factor Authentication</h2>
+              <p className="text-sm text-slate-600">
                 A 6-digit code was sent to your email. It expires in 5 minutes.
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Enter OTP Code</label>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Enter OTP Code</label>
               <input
                 type="text"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 placeholder="Enter 6-digit OTP"
                 maxLength={6}
-                className="w-full p-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all text-center text-2xl tracking-widest"
+                className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors text-center text-2xl tracking-widest"
               />
             </div>
 
@@ -256,10 +252,10 @@ export default function Login() {
               <button
                 onClick={handleVerifyOtp}
                 disabled={loading}
-                className={`flex-1 py-3 rounded-lg text-white font-semibold shadow-lg transition-all ${
+                className={`flex-1 py-3 rounded-lg text-white font-semibold shadow-sm transition-colors ${
                   loading
                     ? "bg-gray-400 cursor-not-allowed"
-                    : "bg-gradient-to-r from-primary-600 to-secondary-600 hover:from-primary-700 hover:to-secondary-700 transform hover:-translate-y-0.5"
+                    : "bg-primary-600 hover:bg-primary-700"
                 }`}
               >
                 {loading ? "Verifying..." : "Verify OTP"}
@@ -267,7 +263,7 @@ export default function Login() {
 
               <button
                 onClick={cancelTwoFactor}
-                className="flex-1 py-3 rounded-lg border-2 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all font-semibold"
+                className="flex-1 py-3 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors font-semibold"
               >
                 Cancel
               </button>

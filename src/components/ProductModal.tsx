@@ -21,7 +21,7 @@ export default function ProductModal({ product, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto relative">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] overflow-y-auto relative">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 z-10 w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-all"
@@ -34,7 +34,7 @@ export default function ProductModal({ product, onClose }: Props) {
         <div className="p-6 md:p-8">
           <div className="flex flex-col md:flex-row gap-8 mb-6">
             <div className="w-full md:w-1/3 flex-shrink-0">
-              <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-6 flex items-center justify-center h-64 md:h-80">
+              <div className="bg-slate-50 rounded-xl border border-slate-200 p-6 flex items-center justify-center h-64 md:h-80">
                 <img
                   src={product.image}
                   alt={product.name}
@@ -48,9 +48,9 @@ export default function ProductModal({ product, onClose }: Props) {
                   <>
                     <button
                       onClick={() => recordPurchase()}
-                      className="w-full bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition-colors shadow-md flex items-center justify-center gap-2"
+                      className="w-full bg-primary-600 text-white px-4 py-2.5 rounded-lg font-semibold hover:bg-primary-700 transition-colors shadow-sm flex items-center justify-center"
                     >
-                      <span>🛍️</span> Simulate Purchase
+                      Simulate Purchase
                     </button>
 
                     <button
@@ -59,9 +59,9 @@ export default function ProductModal({ product, onClose }: Props) {
                               alert("Product Promoted successfully!");
                           }
                       }}
-                      className="w-full bg-purple-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-purple-700 transition-colors shadow-md flex items-center justify-center gap-2"
+                      className="w-full bg-slate-900 text-white px-4 py-2.5 rounded-lg font-semibold hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center"
                     >
-                      <span>🚀</span> Promote (100 Coins)
+                      Promote (100 Coins)
                     </button>
                   </>
                 ) : (
@@ -81,11 +81,10 @@ export default function ProductModal({ product, onClose }: Props) {
               )}
 
               {product.summary && (
-                <div className="bg-gradient-to-r from-primary-50 to-secondary-50 border-l-4 border-primary-500 p-4 mb-6 rounded-lg">
+                <div className="bg-primary-50 border border-primary-100 p-4 mb-6 rounded-lg">
                   <div className="flex items-start gap-2">
-                    <span className="text-2xl">💡</span>
                     <div>
-                      <p className="font-semibold text-primary-900 mb-1">Quick Insight</p>
+                      <p className="font-semibold text-slate-900 mb-1">Quick Insight</p>
                       <p className="text-sm text-gray-700">{product.summary}</p>
                     </div>
                   </div>
@@ -99,7 +98,7 @@ export default function ProductModal({ product, onClose }: Props) {
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="bg-gradient-to-r from-primary-600 to-secondary-600 text-white">
+                  <tr className="bg-slate-900 text-white">
                     <th className="px-4 py-3 text-left font-semibold rounded-tl-lg">Platform</th>
                     <th className="px-4 py-3 text-left font-semibold">Price</th>
                     <th className="px-4 py-3 text-left font-semibold">Rating</th>
@@ -132,7 +131,7 @@ export default function ProductModal({ product, onClose }: Props) {
                               {p.platform}
                             </span>
                             {isBestDeal && (
-                              <span className="bg-gradient-to-r from-accent-500 to-accent-600 text-white text-xs font-bold px-2 py-1 rounded-full">
+                              <span className="bg-primary-600 text-white text-xs font-semibold px-2 py-1 rounded-full">
                                 Best Deal
                               </span>
                             )}
@@ -150,7 +149,6 @@ export default function ProductModal({ product, onClose }: Props) {
                         <td className="px-4 py-4">
                           {p.rating ? (
                             <div className="flex items-center gap-1">
-                              <span className="text-yellow-500">⭐</span>
                               <span className="font-medium">{p.rating}</span>
                             </div>
                           ) : (
@@ -162,12 +160,12 @@ export default function ProductModal({ product, onClose }: Props) {
                         </td>
                         <td className="px-4 py-4">
                           {p.stockAvailable ? (
-                            <span className="inline-flex items-center gap-1 text-green-600 font-medium">
-                              <span>✓</span> In Stock
+                            <span className="inline-flex items-center text-emerald-700 font-medium">
+                              In Stock
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-red-600 font-medium">
-                              <span>✗</span> Out of Stock
+                            <span className="inline-flex items-center text-rose-700 font-medium">
+                              Out of Stock
                             </span>
                           )}
                         </td>
@@ -176,7 +174,7 @@ export default function ProductModal({ product, onClose }: Props) {
                             href={p.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-block px-4 py-2 bg-gradient-to-r from-primary-600 to-secondary-600 text-white font-semibold rounded-lg hover:from-primary-700 hover:to-secondary-700 transition-all shadow-md hover:shadow-lg"
+                            className="inline-block px-4 py-2 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700 transition-colors shadow-sm"
                           >
                             Visit Store
                           </a>

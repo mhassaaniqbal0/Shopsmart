@@ -35,20 +35,20 @@ export default function ResetPassword() {
   }, [id, token]);
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100 px-4">
-      <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-sm space-y-5">
-        <h2 className="text-2xl font-bold text-center text-green-600">Reset Password</h2>
+    <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4 py-12">
+      <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 w-full max-w-sm space-y-5">
+        <h2 className="text-2xl font-bold text-center text-slate-900">Reset Password</h2>
 
         <input
           type="password"
-          className="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:ring-2 focus:ring-green-500"
+          className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           placeholder="New Password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
         />
         <input
           type="password"
-          className="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:ring-2 focus:ring-green-500"
+          className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           placeholder="Confirm Password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
@@ -56,7 +56,7 @@ export default function ResetPassword() {
 
         <button
           onClick={handleReset}
-          className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg text-lg font-medium transition"
+          className="w-full bg-primary-600 hover:bg-primary-700 text-white py-3 rounded-lg text-lg font-semibold transition-colors"
         >
           Reset Password
         </button>

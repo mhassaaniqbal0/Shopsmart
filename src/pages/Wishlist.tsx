@@ -9,18 +9,16 @@ import {
   Trash2, 
   Share2, 
   ShoppingBag, 
-  MoreVertical,
   ChevronRight,
   Globe,
   Lock,
   X,
-  Copy,
   CheckCircle2,
   Folder
 } from 'lucide-react';
 
 const WishlistPage: React.FC = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [wishlists, setWishlists] = useState<Wishlist[]>([]);
   const [activeWishlist, setActiveWishlist] = useState<Wishlist | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,11 +121,11 @@ const WishlistPage: React.FC = () => {
       <div className="min-h-screen bg-gray-50 flex flex-col">
         <Navbar />
         <main className="flex-grow flex items-center justify-center p-4 text-center">
-          <div className="max-w-md bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
+          <div className="max-w-md bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
             <Heart className="w-16 h-16 text-primary-500 mx-auto mb-6 opacity-20" />
             <h2 className="text-2xl font-bold text-gray-900 mb-4">Please Login</h2>
             <p className="text-gray-600 mb-8">Login to your ShopSmart account to start creating and managing your wishlists.</p>
-            <a href="/login" className="block w-full py-3 bg-gradient-to-r from-primary-600 to-secondary-600 text-white rounded-xl font-bold shadow-lg shadow-primary-500/30">
+            <a href="/login" className="block w-full py-3 bg-primary-600 hover:bg-primary-700 transition-colors text-white rounded-xl font-bold shadow-sm">
               Log In Now
             </a>
           </div>
@@ -146,15 +144,15 @@ const WishlistPage: React.FC = () => {
           
           {/* Sidebar: Wishlist Management */}
           <div className="w-full md:w-80 shrink-0">
-            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
-              <div className="p-6 bg-gradient-to-r from-primary-600 to-secondary-600 text-white flex items-center justify-between">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="p-6 bg-slate-900 text-white flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Folder className="w-5 h-5" />
                   <h2 className="text-lg font-bold">My Lists</h2>
                 </div>
                 <button 
                   onClick={() => setShowCreateModal(true)}
-                  className="p-1.5 bg-white/20 rounded-lg hover:bg-white/30 transition-colors"
+                  className="p-1.5 bg-white/10 rounded-lg hover:bg-white/15 transition-colors"
                 >
                   <Plus className="w-5 h-5" />
                 </button>
@@ -167,12 +165,12 @@ const WishlistPage: React.FC = () => {
                     onClick={() => setActiveWishlist(w)}
                     className={`w-full p-4 rounded-xl flex items-center justify-between transition-all group ${
                       activeWishlist?._id === w._id 
-                        ? 'bg-primary-50 border-2 border-primary-500 text-primary-700' 
-                        : 'bg-gray-50 border-2 border-transparent text-gray-600 hover:bg-gray-100'
+                        ? 'bg-primary-50 border border-primary-200 text-primary-800' 
+                        : 'bg-slate-50 border border-transparent text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     <div className="flex items-center space-x-3 text-left">
-                      <div className={`p-2 rounded-lg ${activeWishlist?._id === w._id ? 'bg-primary-100' : 'bg-white'}`}>
+                      <div className={`p-2 rounded-lg border ${activeWishlist?._id === w._id ? 'bg-primary-100 border-primary-200' : 'bg-white border-slate-200'}`}>
                         {w.isPublic ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                       </div>
                       <div>
@@ -199,28 +197,26 @@ const WishlistPage: React.FC = () => {
             {activeWishlist ? (
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 {/* Wishlist Header */}
-                <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-primary-50 rounded-full -mr-32 -mt-32 blur-3xl opacity-50 group-hover:opacity-70 transition-opacity duration-500"></div>
-                  
-                  <div className="relative z-10">
+                <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                  <div>
                     <div className="flex items-start justify-between mb-4">
                       <div>
                         <div className="flex items-center space-x-3 mb-2">
                           <h1 className="text-3xl font-black text-gray-900">{activeWishlist.name}</h1>
                           <div className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                            activeWishlist.isPublic ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-500'
+                            activeWishlist.isPublic ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-slate-100 text-slate-600 border border-slate-200'
                           }`}>
                             {activeWishlist.isPublic ? 'Public List' : 'Private List'}
                           </div>
                         </div>
-                        <p className="text-gray-500">{activeWishlist.description || 'No description provided'}</p>
+                        <p className="text-slate-600">{activeWishlist.description || 'No description provided'}</p>
                       </div>
                       
                       <div className="flex space-x-2">
                         {activeWishlist.isPublic && (
                           <button 
                             onClick={() => copyShareLink(activeWishlist.shareToken)}
-                            className="p-3 bg-primary-100 text-primary-600 rounded-2xl hover:bg-primary-600 hover:text-white transition-all transform hover:-translate-y-1"
+                            className="p-3 bg-primary-50 text-primary-700 border border-primary-100 rounded-xl hover:bg-primary-100 transition-colors"
                             title="Copy Share Link"
                           >
                             {copySuccess ? <CheckCircle2 className="w-5 h-5" /> : <Share2 className="w-5 h-5" />}
@@ -228,7 +224,7 @@ const WishlistPage: React.FC = () => {
                         )}
                         <button 
                           onClick={() => handleDeleteWishlist(activeWishlist._id)}
-                          className="p-3 bg-red-100 text-red-500 rounded-2xl hover:bg-red-500 hover:text-white transition-all transform hover:-translate-y-1"
+                          className="p-3 bg-rose-50 text-rose-700 border border-rose-100 rounded-xl hover:bg-rose-100 transition-colors"
                           title="Delete Wishlist"
                         >
                           <Trash2 className="w-5 h-5" />
@@ -241,19 +237,19 @@ const WishlistPage: React.FC = () => {
                 {/* Products Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {(activeWishlist.products || []).map((p) => (
-                    <div key={p.productId} className="bg-white rounded-3xl p-5 shadow-lg border border-gray-100 group hover:shadow-2xl transition-all duration-300 relative">
+                    <div key={p.productId} className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 group hover:shadow-md transition-shadow relative">
                       <button 
                         onClick={() => handleRemoveProduct(activeWishlist._id, p.productId)}
-                        className="absolute top-4 right-4 p-2 bg-red-50 text-red-500 rounded-xl opacity-0 group-hover:opacity-100 hover:bg-red-500 hover:text-white transition-all z-10"
+                        className="absolute top-4 right-4 p-2 bg-rose-50 text-rose-700 border border-rose-100 rounded-xl opacity-0 group-hover:opacity-100 hover:bg-rose-100 transition-colors z-10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
 
-                      <div className="aspect-square bg-gray-50 rounded-2xl mb-4 overflow-hidden p-4 relative group-hover:scale-[1.02] transition-transform">
+                      <div className="aspect-square bg-slate-50 rounded-2xl border border-slate-200 mb-4 overflow-hidden p-4 relative">
                         <img src={p.image} alt={p.productName} className="w-full h-full object-contain" />
                         <div className="absolute bottom-3 right-3">
-                          <span className={`px-3 py-1 rounded-lg text-[10px] font-bold text-white uppercase shadow-lg ${
-                            p.platform === 'daraz' ? 'bg-orange-500' : 'bg-primary-600'
+                          <span className={`px-3 py-1 rounded-lg text-[10px] font-bold text-white uppercase shadow-sm ${
+                            p.platform === 'daraz' ? 'bg-amber-600' : 'bg-primary-600'
                           }`}>
                             {p.platform}
                           </span>
@@ -265,7 +261,7 @@ const WishlistPage: React.FC = () => {
                         <span className="text-xl font-black text-primary-600">{p.price}</span>
                         <a 
                           href="#" 
-                          className="p-3 bg-gray-100 text-gray-600 rounded-xl hover:bg-primary-600 hover:text-white transition-all"
+                          className="p-3 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-colors"
                         >
                           <ShoppingBag className="w-5 h-5" />
                         </a>
@@ -274,11 +270,11 @@ const WishlistPage: React.FC = () => {
                   ))}
 
                   {activeWishlist.products.length === 0 && (
-                    <div className="col-span-full py-20 text-center bg-white rounded-3xl border-2 border-dashed border-gray-200">
+                    <div className="col-span-full py-20 text-center bg-white rounded-2xl border border-dashed border-slate-300">
                       <ShoppingBag className="w-16 h-16 text-gray-200 mx-auto mb-4" />
                       <h3 className="text-xl font-bold text-gray-400">Your wishlist is empty</h3>
                       <p className="text-gray-400">Add products from Daraz or Alibaba to save them here!</p>
-                      <a href="/" className="inline-block mt-6 px-8 py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-colors">
+                      <a href="/" className="inline-block mt-6 px-8 py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-colors shadow-sm">
                         Browse Products
                       </a>
                     </div>
@@ -286,8 +282,8 @@ const WishlistPage: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center py-20 bg-white rounded-3xl shadow-xl border border-gray-100">
-                <Folder className="w-24 h-24 text-primary-100 mb-6 animate-bounce" />
+              <div className="h-full flex flex-col items-center justify-center py-20 bg-white rounded-2xl shadow-sm border border-slate-200">
+                <Folder className="w-24 h-24 text-primary-100 mb-6" />
                 <h2 className="text-2xl font-bold text-gray-400">Select a wishlist to view items</h2>
               </div>
             )}
@@ -299,7 +295,7 @@ const WishlistPage: React.FC = () => {
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
-            <div className="p-6 bg-gradient-to-r from-primary-600 to-secondary-600 text-white flex items-center justify-between">
+            <div className="p-6 bg-slate-900 text-white flex items-center justify-between">
               <h2 className="text-xl font-bold">Create New Wishlist</h2>
               <button onClick={() => setShowCreateModal(false)} className="p-1 hover:bg-white/20 rounded-lg">
                 <X className="w-6 h-6" />
@@ -350,7 +346,7 @@ const WishlistPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full py-4 bg-gradient-to-r from-primary-600 to-secondary-600 text-white rounded-xl font-bold shadow-lg shadow-primary-500/30 transform hover:-translate-y-1 transition-all"
+                className="w-full py-4 bg-primary-600 hover:bg-primary-700 transition-colors text-white rounded-xl font-bold shadow-sm"
               >
                 Create Wishlist
               </button>
