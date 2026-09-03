@@ -23,7 +23,7 @@ export type Comment = {
 export const vocService = {
   getComments: async (): Promise<Comment[]> => {
     try {
-      const res = await axios.get(API_BASE);
+      const res = await axios.get<Comment[]>(API_BASE);
       return res.data;
     } catch (error) {
       console.error('Error fetching comments:', error);
@@ -34,7 +34,8 @@ export const vocService = {
   postComment: async (commentData: FormData): Promise<Comment> => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.post(API_BASE, commentData, {
+      if (!token) throw new Error('No authentication token found');
+      const res = await axios.post<Comment>(API_BASE, commentData, {
         headers: { 
           'Content-Type': 'multipart/form-data',
           'Authorization': `Bearer ${token}`
@@ -50,7 +51,8 @@ export const vocService = {
   addReply: async (commentId: string, text: string, userName: string): Promise<Comment> => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.post(`${API_BASE}/${commentId}/reply`, { text, userName }, {
+      if (!token) throw new Error('No authentication token found');
+      const res = await axios.post<Comment>(`${API_BASE}/${commentId}/reply`, { text, userName }, {
         headers: { 
           'Authorization': `Bearer ${token}`
         },
@@ -64,7 +66,7 @@ export const vocService = {
 
   shareComment: async (commentId: string): Promise<{ shareCount: number }> => {
     try {
-      const res = await axios.post(`${API_BASE}/${commentId}/share`);
+      const res = await axios.post<{ shareCount: number }>(`${API_BASE}/${commentId}/share`);
       return res.data;
     } catch (error) {
       console.error('Error sharing comment:', error);
@@ -75,7 +77,10 @@ export const vocService = {
   toggleLike: async (commentId: string): Promise<{ likes: number; hasLiked: boolean }> => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.post(`${API_BASE}/${commentId}/like`, {}, {
+      console.log("vocService: toggleLike called for comment:", commentId, "Token length:", token ? token.length : 0, "Token prefix:", token ? token.substring(0, 10) : "N/A");
+      if (!token) throw new Error('No authentication token found');
+      
+      const res = await axios.post<{ likes: number; hasLiked: boolean }>(`${API_BASE}/${commentId}/like`, {}, {
         headers: { 
           'Authorization': `Bearer ${token}`
         },
