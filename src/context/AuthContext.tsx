@@ -1,7 +1,9 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import axios from "axios";
-export interface User {
+
+export interface User {
   _id?: string;
+  id?: string;
   name?: string;
   firstName?: string;
   lastName?: string;
@@ -11,6 +13,13 @@ import axios from "axios";
   loyaltyPoints?: number;
   purchaseCount?: number;
   promotedProducts?: string[];
+  role?: string;
+}
+
+interface AuthResponse {
+  success: boolean;
+  message: string;
+  user: User;
 }
 
 interface AuthContextType {
@@ -64,6 +73,23 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         localStorage.removeItem("user");
       }
     }
+
+    // Add axios interceptor to handle 401 errors globally
+    const interceptor = axios.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response && error.response.status === 401) {
+          console.warn("Unauthorized request detected (401). Logging out...");
+          logout();
+          window.location.href = "/login";
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return () => {
+      axios.interceptors.response.eject(interceptor);
+    };
   }, []);
 
   const login = (newToken: string, newUser: User) => {
@@ -98,13 +124,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     
     try {
       // Assuming backend runs on port 5000
-      const res = await axios.post("http://localhost:5000/api/user/purchase", {}, {
-        headers: { Authorization: token } 
+      const res = await axios.post<User | { success: boolean, user: User }>("http://localhost:5000/api/user/purchase", {}, {
+        headers: { Authorization: `Bearer ${token}` } 
       });
 
-      if (res.data.success) {
-        alert(res.data.message);
-        updateUser(res.data.user);
+      const updatedUser = 'success' in res.data ? res.data.user : res.data;
+      if (updatedUser) {
+        updateUser(updatedUser);
       }
     } catch (error: any) {
       console.error("Purchase error:", error);
@@ -116,14 +142,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     if (!user || !token) return false;
     
     try {
-      const res = await axios.post("http://localhost:5000/api/user/promote", 
+      const res = await axios.post<User | { success: boolean, user: User }>("http://localhost:5000/api/user/promote", 
         { productId, cost },
-        { headers: { Authorization: token } }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      if (res.data.success) {
-        // alert(res.data.message); // Optional: let the UI handle success message
-        updateUser(res.data.user);
+      const updatedUser = 'success' in res.data ? res.data.user : res.data;
+      if (updatedUser) {
+        updateUser(updatedUser);
         return true;
       }
       return false;
