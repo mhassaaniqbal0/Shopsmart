@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import SellerProfile from "./pages/SellerProfile";
 import VoiceOfCustomer from "./pages/VoiceOfCustomer";
 import WishlistPage from "./pages/Wishlist";
+import WholesaleMarket from "./pages/WholesaleMarket";
 
 
 function App() {
@@ -23,6 +24,7 @@ function App() {
       <Route path="/seller/:platform/:name" element={<SellerProfile />} />
       <Route path="/voice-of-customer" element={<VoiceOfCustomer />} />
       <Route path="/wishlist" element={<WishlistPage />} />
+      <Route path="/wholesale" element={<WholesaleMarket />} />
     </Routes>
   );
 }
