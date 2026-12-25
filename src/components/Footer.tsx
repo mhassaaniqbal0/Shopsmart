@@ -8,7 +8,10 @@ export default function Footer() {
           ShopSmart is a student project. Prices come from public store pages and can change, so check the store before you buy.
           It is not affiliated with any store.
         </p>
-        <Link to="/voice-of-customer" className="link">Community and feedback</Link>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 shrink-0">
+          <Link to="/voice-of-customer" className="link">Community and feedback</Link>
+          <Link to="/privacy" className="link">Privacy policy</Link>
+        </div>
       </div>
     </footer>
   );
