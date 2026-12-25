@@ -8,6 +8,7 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const VoiceOfCustomer = lazy(() => import("./pages/VoiceOfCustomer"));
 const WishlistPage = lazy(() => import("./pages/Wishlist"));
+const Privacy = lazy(() => import("./pages/Privacy"));
 const Wholesale = lazy(() => import("./pages/Wholesale"));
 const Account = lazy(() => import("./pages/Account"));
 const SharedWishlist = lazy(() => import("./pages/SharedWishlist"));
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="/dashboard" element={<Navigate to="/account" replace />} />
         <Route path="/wishlist" element={<WishlistPage />} />
         <Route path="/wishlist/shared/:token" element={<SharedWishlist />} />
+        <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
