@@ -1,193 +1,96 @@
-import type { Product } from "../types/Product";
-import WishlistButton from "./WishlistButton";
-import { useAuth } from "../context/AuthContext";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { ExternalLink, X } from "lucide-react";
+import { searchService } from "../services/searchService";
+import { formatPrice, type PricePoint, type Product } from "../types/Product";
+import AddToWishlist from "./AddToWishlist";
+import ProductImage from "./ProductImage";
 
-interface Props {
-  product: Product | null;
-  onClose: () => void;
-}
+const PriceChart = lazy(() => import("./PriceChart"));
 
-export default function ProductModal({ product, onClose }: Props) {
-  const { recordPurchase, promoteProduct, isAuthenticated } = useAuth();
+export default function ProductModal({ product, onClose }: { product: Product; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [history, setHistory] = useState<PricePoint[]>([]);
+  const best = product.offers[0];
 
-  if (!product) return null;
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
 
-  // Find the lowest price
-  const prices = product.platformPrices.map((p) => {
-    const numeric = parseInt(p.price.replace(/[^\d]/g, ""));
-    return { ...p, numeric };
-  });
-  const lowestPrice = Math.min(...prices.map((p) => p.numeric));
+  useEffect(() => {
+    let active = true;
+    searchService
+      .priceHistory(best.url)
+      .then((h) => active && setHistory(h))
+      .catch(() => {}); // history is a bonus; the offers still show without it
+    return () => {
+      active = false;
+    };
+  }, [best.url]);
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] overflow-y-auto relative">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-10 w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-900 transition-all"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      onClick={(e) => e.target === dialog.current && dialog.current.close()}
+      aria-label={product.title}
+      className="w-full max-w-2xl max-h-[90vh] rounded-2xl p-0 backdrop:bg-slate-900/50"
+    >
+      <div className="p-5 sm:p-6">
+        <div className="flex gap-4">
+          {product.image && <ProductImage src={product.image} className="w-24 h-24 sm:w-32 sm:h-32 shrink-0" />}
+          <h2 className="flex-1 min-w-0 text-lg sm:text-xl font-bold text-slate-900">{product.title}</h2>
+          <button
+            onClick={() => dialog.current?.close()}
+            aria-label="Close"
+            className="self-start p-2 -m-2 text-slate-500 hover:text-slate-900"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
-        <div className="p-6 md:p-8">
-          <div className="flex flex-col md:flex-row gap-8 mb-6">
-            <div className="w-full md:w-1/3 flex-shrink-0">
-              <div className="bg-slate-50 rounded-xl border border-slate-200 p-6 flex items-center justify-center h-64 md:h-80">
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="w-full h-full object-contain"
-                />
+        <ul className="mt-6 divide-y divide-slate-200 border-y border-slate-200">
+          {product.offers.map((o, i) => (
+            <li key={o.url} className="py-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  {o.store}
+                  {i === 0 && product.offers.length > 1 && <span className="ml-2 text-sm text-emerald-700">Lowest price</span>}
+                </p>
+                <p className="text-sm text-slate-500 break-words">{o.title}</p>
+                {!o.inStock && <p className="text-sm font-semibold text-red-700">Out of stock</p>}
               </div>
-              <div className="mt-4 space-y-3">
-                <WishlistButton productId={product?.id} />
-                
-                {isAuthenticated ? (
-                  <>
-                    <button
-                      onClick={() => recordPurchase()}
-                      className="w-full bg-primary-600 text-white px-4 py-2.5 rounded-lg font-semibold hover:bg-primary-700 transition-colors shadow-sm flex items-center justify-center"
-                    >
-                      Simulate Purchase
-                    </button>
-
-                    <button
-                      onClick={async () => {
-                          if (product?.id && await promoteProduct(100, product.id)) {
-                              alert("Product Promoted successfully!");
-                          }
-                      }}
-                      className="w-full bg-slate-900 text-white px-4 py-2.5 rounded-lg font-semibold hover:bg-slate-800 transition-colors shadow-sm flex items-center justify-center"
-                    >
-                      Promote (100 Coins)
-                    </button>
-                  </>
-                ) : (
-                  <div className="text-center p-3 bg-gray-50 rounded-lg border border-gray-200">
-                    <p className="text-sm text-gray-600 mb-2">Login to earn coins & rewards!</p>
-                    <a href="/login" className="text-primary-600 font-semibold text-sm hover:underline">Sign In Now</a>
-                  </div>
-                )}
+              <div className="flex items-center gap-4">
+                <span className="font-bold whitespace-nowrap">{formatPrice(o.price)}</span>
+                <a
+                  href={o.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary-600 text-white text-sm font-semibold rounded-lg hover:bg-primary-700"
+                >
+                  Visit <ExternalLink className="h-4 w-4" aria-hidden />
+                </a>
               </div>
-            </div>
+            </li>
+          ))}
+        </ul>
 
-            <div className="flex-1">
-              <h2 className="text-3xl font-bold text-gray-900 mb-3">{product.name}</h2>
+        <section className="mt-6">
+          <h3 className="font-semibold mb-2">Price history at {best.store}</h3>
+          {history.length > 1 ? (
+            <Suspense fallback={<div className="h-48" />}>
+              <PriceChart data={history} />
+            </Suspense>
+          ) : (
+            <p className="text-sm text-slate-500">
+              Not enough data yet. ShopSmart records the price each day someone searches for this product.
+            </p>
+          )}
+        </section>
 
-              {product.description && (
-                <p className="text-gray-600 mb-4 leading-relaxed">{product.description}</p>
-              )}
-
-              {product.summary && (
-                <div className="bg-primary-50 border border-primary-100 p-4 mb-6 rounded-lg">
-                  <div className="flex items-start gap-2">
-                    <div>
-                      <p className="font-semibold text-slate-900 mb-1">Quick Insight</p>
-                      <p className="text-sm text-gray-700">{product.summary}</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="border-t pt-6">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">Available Offers</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-slate-900 text-white">
-                    <th className="px-4 py-3 text-left font-semibold rounded-tl-lg">Platform</th>
-                    <th className="px-4 py-3 text-left font-semibold">Price</th>
-                    <th className="px-4 py-3 text-left font-semibold">Rating</th>
-                    <th className="px-4 py-3 text-left font-semibold">Delivery</th>
-                    <th className="px-4 py-3 text-left font-semibold">Stock</th>
-                    <th className="px-4 py-3 text-center font-semibold rounded-tr-lg">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                  {prices.map((p, index) => {
-                    const isBestDeal = p.numeric === lowestPrice;
-                    return (
-                      <tr
-                        key={p.platform}
-                        className={`hover:bg-gray-50 transition-colors ${
-                          isBestDeal ? "bg-accent-50" : ""
-                        }`}
-                      >
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`text-xs font-bold px-3 py-1 rounded-full ${
-                                p.platform === "Daraz"
-                                  ? "bg-blue-100 text-blue-700"
-                                  : p.platform === "Telemart"
-                                  ? "bg-purple-100 text-purple-700"
-                                  : "bg-gray-200 text-gray-700"
-                              }`}
-                            >
-                              {p.platform}
-                            </span>
-                            {isBestDeal && (
-                              <span className="bg-primary-600 text-white text-xs font-semibold px-2 py-1 rounded-full">
-                                Best Deal
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span
-                            className={`font-bold ${
-                              isBestDeal ? "text-accent-700 text-lg" : "text-gray-900"
-                            }`}
-                          >
-                            {p.price}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          {p.rating ? (
-                            <div className="flex items-center gap-1">
-                              <span className="font-medium">{p.rating}</span>
-                            </div>
-                          ) : (
-                            <span className="text-gray-400">N/A</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-4 text-gray-600">
-                          {p.deliveryTime || "N/A"}
-                        </td>
-                        <td className="px-4 py-4">
-                          {p.stockAvailable ? (
-                            <span className="inline-flex items-center text-emerald-700 font-medium">
-                              In Stock
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center text-rose-700 font-medium">
-                              Out of Stock
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-4 text-center">
-                          <a
-                            href={p.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-block px-4 py-2 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700 transition-colors shadow-sm"
-                          >
-                            Visit Store
-                          </a>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+        <div className="mt-6">
+          <AddToWishlist offer={best} />
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
