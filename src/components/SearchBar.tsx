@@ -81,7 +81,7 @@ export default function SearchBar({ value, onSearch }: { value: string; onSearch
   ];
 
   return (
-    <div ref={box} className="relative w-full">
+    <div ref={box} className="relative w-full text-ink">
       <form
         role="search"
         className="flex gap-2"
@@ -91,13 +91,13 @@ export default function SearchBar({ value, onSearch }: { value: string; onSearch
         }}
       >
         <div className="relative flex-1 min-w-0">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" aria-hidden />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-ink-3" strokeWidth={1.5} aria-hidden />
           <input
             type="search"
             aria-label="Search for a product"
             maxLength={80}
-            className="w-full pl-12 pr-12 py-3 rounded-lg bg-white border border-slate-300 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-primary-500"
-            placeholder="Search a phone, laptop, earbuds..."
+            className="w-full h-12 pl-11 pr-12 rounded-lg bg-white placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-marigold"
+            placeholder="Product name or model"
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -111,27 +111,27 @@ export default function SearchBar({ value, onSearch }: { value: string; onSearch
               type="button"
               onClick={listen}
               aria-label={listening ? "Stop listening" : "Search by voice"}
-              className={`absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-md ${listening ? "text-red-600" : "text-slate-400 hover:text-primary-600"}`}
+              className={`absolute right-1 top-1 h-10 w-10 flex items-center justify-center rounded-md ${listening ? "text-bad" : "text-ink-3 hover:text-ink"}`}
             >
-              <Mic className="h-5 w-5" />
+              <Mic className="h-[18px] w-[18px]" strokeWidth={1.5} />
             </button>
           )}
         </div>
-        <button className="px-5 py-3 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700 transition-colors">
+        <button className="btn h-12 px-5 text-base bg-marigold text-ink hover:bg-marigold-dark">
           Search
         </button>
       </form>
 
       {open && items.length > 0 && (
-        <ul className="absolute left-0 right-0 mt-2 bg-white rounded-lg shadow-lg border border-slate-200 z-30 p-2 text-left">
+        <ul className="absolute left-0 right-0 mt-2 bg-white rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.12)] border border-line z-30 p-1 text-left">
           {items.map(({ label, Icon }) => (
             <li key={label}>
               <button
                 type="button"
                 onClick={() => submit(label)}
-                className="w-full text-left px-3 py-2 rounded-md hover:bg-slate-50 flex items-center gap-3"
+                className="w-full text-left h-10 px-3 rounded-lg hover:bg-raised flex items-center gap-3 transition-colors duration-150"
               >
-                <Icon className="h-4 w-4 text-slate-400" aria-hidden />
+                <Icon className="h-4 w-4 text-ink-3" strokeWidth={1.5} aria-hidden />
                 {label}
               </button>
             </li>

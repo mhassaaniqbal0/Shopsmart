@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
+import ProductImage from "../components/ProductImage";
 import { errorMessage } from "../lib/api";
 import { wishlistService, type Wishlist } from "../services/wishlistService";
 
@@ -21,22 +22,28 @@ export default function SharedWishlist() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-10">
-        {error && <p role="alert" className="text-center py-12 font-semibold">{error}</p>}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-12">
+        {error && <p role="alert" className="text-center py-12 font-medium">{error}</p>}
         {list && (
           <>
-            <h1 className="text-3xl font-bold">{list.name}</h1>
-            <p className="text-slate-600 mt-1">{owner ? `Shared by ${owner}. ` : ""}{list.description}</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-8">
-              {list.products.map((p) => (
-                <a key={p.productId} href={p.productId} target="_blank" rel="noopener noreferrer" className="bg-white rounded-xl border border-slate-200 p-4 hover:shadow-md transition">
-                  {p.image && <img src={p.image} alt="" className="h-40 w-full object-contain" />}
-                  <h2 className="font-semibold mt-3 line-clamp-2">{p.productName}</h2>
-                  <p className="mt-2 text-sm text-slate-600">{p.platform}, <span className="font-bold text-slate-900">{p.price}</span> when saved</p>
-                </a>
-              ))}
-            </div>
-            {!list.products.length && <p className="py-12 text-center text-slate-600">This list is empty.</p>}
+            <h1 className="text-3xl font-medium">{list.name}</h1>
+            <p className="text-ink-2 mt-2">{[owner && `Shared by ${owner}`, list.description].filter(Boolean).join(", ")}</p>
+            {list.products.length > 0 && (
+              <ul className="panel mt-8 divide-y divide-line overflow-hidden">
+                {list.products.map((p) => (
+                  <li key={p.productId}>
+                    <a href={p.productId} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 p-4 hover:bg-page transition-colors duration-150">
+                      <ProductImage src={p.image} className="h-16 w-16" />
+                      <div className="min-w-0">
+                        <h2 className="font-sans font-medium line-clamp-2">{p.productName}</h2>
+                        <p className="mt-1 text-sm text-ink-2 tabular-nums">{p.price} at {p.platform} when saved</p>
+                      </div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!list.products.length && <p className="py-12 text-center text-ink-2">This list is empty</p>}
           </>
         )}
       </main>

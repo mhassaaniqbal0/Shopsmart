@@ -9,10 +9,65 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-page text-ink font-sans antialiased;
   }
 
   #root {
     min-height: 100%;
+  }
+
+  h1,
+  h2 {
+    @apply font-display;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-bottle;
+  }
+
+  .on-green :focus-visible {
+    @apply outline-marigold;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg text-sm font-medium whitespace-nowrap transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-bottle text-white hover:bg-bottle-dark;
+  }
+  .btn-quiet {
+    @apply btn bg-white border border-line hover:bg-raised;
+  }
+  .icon-btn {
+    @apply inline-flex items-center justify-center h-10 w-10 rounded-lg text-ink-2 hover:bg-raised hover:text-ink transition-colors duration-150;
+  }
+  .field {
+    @apply w-full h-11 px-3 rounded-lg bg-white border border-[#b9c1ba] text-ink placeholder:text-ink-3 focus:outline-none focus:border-bottle focus:ring-2 focus:ring-bottle/20;
+  }
+  textarea.field {
+    @apply h-auto py-3 resize-none;
+  }
+  .label {
+    @apply block mb-2 text-sm font-medium;
+  }
+  .panel {
+    @apply bg-white border border-line rounded-xl;
+  }
+  .link {
+    @apply font-medium text-bottle underline decoration-bottle/30 underline-offset-4 hover:decoration-bottle;
+  }
+
+  /* The signature: a shop price tag, only ever on the lowest price */
+  .price-tag {
+    @apply inline-block pl-6 pr-3 py-1 font-semibold text-ink whitespace-nowrap;
+    background: radial-gradient(circle at 13px 50%, transparent 3px, #f4b52b 3.5px);
+    clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+  }
+
+  .hanging-tag {
+    background: radial-gradient(circle at 50% 24px, transparent 6px, var(--paper) 6.5px);
+    clip-path: polygon(28px 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%, 0 28px);
   }
 }

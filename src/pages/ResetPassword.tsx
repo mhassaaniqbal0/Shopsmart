@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../lib/api";
 import { useSearchParams, useNavigate } from "react-router-dom";
+import AuthLayout, { Field } from "../components/AuthLayout";
 import toast from "react-hot-toast";
 
 export default function ResetPassword() {
@@ -24,7 +25,7 @@ export default function ResetPassword() {
         token,
         newPassword,
       });
-      toast.success("Password reset successful!");
+      toast.success("Password changed");
       navigate("/login");
     } catch (err) {
       toast.error(errorMessage(err, "Couldn't reset your password."));
@@ -36,32 +37,10 @@ export default function ResetPassword() {
   }, [id, token]);
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4 py-12">
-      <form onSubmit={handleReset} className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 w-full max-w-sm space-y-5">
-        <h2 className="text-2xl font-bold text-center text-slate-900">Reset Password</h2>
-
-        <input
-          type="password"
-          className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          placeholder="New Password"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-        />
-        <input
-          type="password"
-          className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          placeholder="Confirm Password"
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-        />
-
-        <button
-          type="submit"
-          className="w-full bg-primary-600 hover:bg-primary-700 text-white py-3 rounded-lg text-lg font-semibold transition-colors"
-        >
-          Reset Password
-        </button>
-      </form>
-    </div>
+    <AuthLayout title="Choose a new password" intro="Use 8 characters or more" onSubmit={handleReset}>
+      <Field label="New password" id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+      <Field label="Repeat new password" id="confirm-password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+      <button type="submit" className="btn-primary w-full h-11">Save password</button>
+    </AuthLayout>
   );
 }

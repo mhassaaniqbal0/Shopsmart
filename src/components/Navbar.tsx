@@ -1,14 +1,21 @@
-import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { API_URL } from "../lib/api";
-import { Heart, Bell, MessageSquare, ThumbsUp, Check } from "lucide-react";
+import { Bell, Check, Menu, X } from "lucide-react";
+import Logo from "./Logo";
 import { useState, useEffect, useRef } from "react";
 import { notificationService, type Notification } from "../services/notificationService";
 import { io } from "socket.io-client";
 import toast from "react-hot-toast";
 
+const LINKS = [
+  { to: "/", label: "Compare" },
+  { to: "/wishlist", label: "Wishlist" },
+  { to: "/voice-of-customer", label: "Community" },
+];
+
 export default function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const { user, token, isAuthenticated, logout } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -82,157 +89,111 @@ export default function Navbar() {
 
   const userName = user?.name || "User";
 
+  const senderName = (n: Notification) =>
+    [n.sender?.firstName, n.sender?.lastName].filter(Boolean).join(" ") || n.sender?.name || "Someone";
+
   return (
-    <nav className="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-40">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          <Link to="/" className="flex items-center space-x-2">
-            <div className="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center shadow-sm">
-              <span className="text-white font-extrabold text-xl tracking-tight">S</span>
-            </div>
-            <span className="text-xl font-extrabold text-slate-900 tracking-tight">ShopSmart</span>
-          </Link>
-          
-          <div className="flex items-center space-x-8">
-            <div className="hidden md:flex items-center space-x-6">
-              <Link to="/" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">Home</Link>
-              <Link to="/voice-of-customer" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
-                Community
-              </Link>
-              <Link to="/wishlist" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors flex items-center space-x-1">
-                <Heart className="w-4 h-4" />
-                <span>Wishlist</span>
-              </Link>
-            </div>
+    <nav className="bg-white border-b border-line sticky top-0 z-40">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="flex items-center h-16 gap-4 md:gap-8">
+          <Logo />
+          <div className="hidden md:flex items-center gap-6 text-sm">
+            {LINKS.map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                className={({ isActive }) => `transition-colors duration-150 ${isActive ? "font-medium text-ink" : "text-ink-2 hover:text-ink"}`}
+              >
+                {l.label}
+              </NavLink>
+            ))}
+          </div>
 
-            <div className="flex items-center space-x-6">
-              {isAuthenticated ? (
-                <div className="flex items-center space-x-4">
-                  {/* Notifications Dropdown */}
-                  <div className="relative" ref={dropdownRef}>
-                    <button
-                      onClick={() => setShowNotifications(!showNotifications)}
-                      aria-label="Notifications"
-                      className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-all relative"
-                    >
-                      <Bell className="w-6 h-6" />
-                      {unreadCount > 0 && (
-                        <span className="absolute top-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white border-2 border-white">
-                          {unreadCount > 9 ? '9+' : unreadCount}
-                        </span>
-                      )}
-                    </button>
-
-                    {showNotifications && (
-                      <div className="absolute right-0 mt-3 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50">
-                        <div className="p-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
-                          <h3 className="font-bold text-gray-800">Notifications</h3>
-                          {unreadCount > 0 && (
-                            <button 
-                              onClick={handleMarkAllAsRead}
-                              className="text-xs text-primary-600 hover:underline font-medium"
-                            >
-                              Mark all as read
-                            </button>
-                          )}
-                        </div>
-                        <div className="max-h-96 overflow-y-auto">
-                          {notifications.length > 0 ? (
-                            notifications.map((notification) => (
-                              <div 
-                                key={notification._id}
-                                className={`p-4 border-b border-gray-50 hover:bg-gray-50 transition-colors flex items-start space-x-3 ${!notification.read ? 'bg-blue-50/30' : ''}`}
-                              >
-                                <div className={`mt-1 p-2 rounded-full ${notification.type === 'like' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>
-                                  {notification.type === 'like' ? <ThumbsUp className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
-                                </div>
-                                <div className="flex-grow">
-                                  {(() => {
-                                    const first = notification.sender?.firstName ?? "";
-                                    const last = notification.sender?.lastName ?? "";
-                                    const fullName = `${first} ${last}`.trim();
-                                    const senderLabel =
-                                      fullName ||
-                                      notification.sender?.name ||
-                                                                      "Someone";
-
-                                    return (
-                                  <p className="text-sm text-gray-800">
-                                    <span className="font-bold">{senderLabel}</span>
-                                    {notification.type === 'like' ? ' liked your post' : ' commented on your post'}
-                                  </p>
-                                    );
-                                  })()}
-                                  <p className="text-xs text-gray-500 mt-1 line-clamp-1 italic">
-                                    "{notification.commentId?.text}"
-                                  </p>
-                                  <p className="text-[10px] text-gray-400 mt-2">
-                                    {new Date(notification.createdAt).toLocaleString()}
-                                  </p>
-                                </div>
-                                {!notification.read && (
-                                  <button 
-                                    onClick={() => handleMarkAsRead(notification._id)}
-                                    className="p-1 text-gray-400 hover:text-primary-600"
-                                    title="Mark as read"
-                                  >
-                                    <Check className="w-4 h-4" />
-                                  </button>
-                                )}
-                              </div>
-                            ))
-                          ) : (
-                            <div className="p-8 text-center text-gray-500">
-                              <Bell className="w-8 h-8 mx-auto mb-2 opacity-20" />
-                              <p>No notifications yet</p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="hidden sm:flex items-center space-x-2">
-                    <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center">
-                      <span className="text-white font-semibold text-sm">
-                        {userName.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                    <span className="text-sm font-medium text-gray-700">
-                      {userName}
-                    </span>
-                  </div>
+          <div className="ml-auto flex items-center gap-2">
+            {isAuthenticated ? (
+              <>
+                <div className="relative" ref={dropdownRef}>
                   <button
-                    onClick={handleLogout}
-                    className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
+                    onClick={() => setShowNotifications(!showNotifications)}
+                    aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                    aria-expanded={showNotifications}
+                    className="icon-btn relative"
                   >
-                    Logout
+                    <Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                    {unreadCount > 0 && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-bad" />}
                   </button>
+
+                  {showNotifications && (
+                    <div className="panel absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden shadow-[0_8px_24px_rgba(0,0,0,0.12)] z-50">
+                      <div className="flex items-center justify-between h-12 px-4 border-b border-line">
+                        <h2 className="font-sans text-sm font-medium">Notifications</h2>
+                        {unreadCount > 0 && (
+                          <button onClick={handleMarkAllAsRead} className="link text-sm">Mark all read</button>
+                        )}
+                      </div>
+                      <ul className="max-h-96 overflow-y-auto divide-y divide-line">
+                        {notifications.map((n) => (
+                          <li key={n._id} className={`flex items-start gap-3 p-4 ${n.read ? "" : "bg-page"}`}>
+                            <div className="min-w-0 flex-1 text-sm">
+                              <p>
+                                <span className="font-medium">{senderName(n)}</span>
+                                {n.type === "like" ? " liked your post" : " replied to your post"}
+                              </p>
+                              {n.commentId?.text && <p className="mt-1 text-ink-2 line-clamp-1">{n.commentId.text}</p>}
+                              <p className="mt-1 text-xs text-ink-3">
+                                {new Date(n.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+                              </p>
+                            </div>
+                            {!n.read && (
+                              <button onClick={() => handleMarkAsRead(n._id)} aria-label="Mark as read" className="icon-btn -m-2">
+                                <Check className="h-4 w-4" strokeWidth={1.5} />
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                        {notifications.length === 0 && (
+                          <li className="p-6 text-center text-sm text-ink-2">Likes and replies to your posts show up here</li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <>
-                  <Link
-                    to="/login"
-                    className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary-600 transition-colors"
-                  >
-                    Login
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
-                  >
-                    Register
-                  </Link>
-                </>
-              )}
-            </div>
+                <span className="hidden sm:block max-w-40 truncate px-2 text-sm text-ink-2">{userName}</span>
+                <button onClick={handleLogout} className="btn-quiet h-9">Log out</button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="btn h-9 text-ink-2 hover:text-ink">Log in</Link>
+                <Link to="/register" className="btn-primary h-9 hidden sm:inline-flex">Create account</Link>
+              </>
+            )}
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-label="Menu"
+              aria-expanded={menuOpen}
+              className="icon-btn md:hidden -mr-2"
+            >
+              {menuOpen ? <X className="h-[18px] w-[18px]" strokeWidth={1.5} /> : <Menu className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+            </button>
           </div>
         </div>
-        <div className="md:hidden flex gap-6 pb-3 text-sm font-semibold text-slate-600">
-          <Link to="/">Home</Link>
-          <Link to="/voice-of-customer">Community</Link>
-          <Link to="/wishlist">Wishlist</Link>
-        </div>
+        {menuOpen && (
+          <div className="md:hidden pb-3">
+            {LINKS.map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) => `flex items-center h-11 ${isActive ? "font-medium" : "text-ink-2"}`}
+              >
+                {l.label}
+              </NavLink>
+            ))}
+            {!isAuthenticated && (
+              <Link to="/register" className="sm:hidden flex items-center h-11 text-ink-2">Create account</Link>
+            )}
+          </div>
+        )}
       </div>
     </nav>
   );

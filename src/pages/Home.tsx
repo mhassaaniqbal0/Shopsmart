@@ -3,9 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
-import ProductCard from "../components/ProductCard";
+import HeroTags from "../components/HeroTags";
 import ProductImage from "../components/ProductImage";
 import ProductModal from "../components/ProductModal";
+import ProductRow from "../components/ProductRow";
 import SearchBar from "../components/SearchBar";
 import { errorMessage } from "../lib/api";
 import { searchService } from "../services/searchService";
@@ -21,10 +22,16 @@ const LINK_OUT = [
 type Sort = "best" | "low" | "high" | "saving";
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "done"; result: SearchResult };
 
+const PAGE = 24;
+
 const Skeletons = () => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" aria-hidden>
-    {Array.from({ length: 8 }, (_, i) => (
-      <div key={i} className="h-80 rounded-xl bg-slate-200/60 animate-pulse" />
+  <div className="panel divide-y divide-line" aria-hidden>
+    {Array.from({ length: 6 }, (_, i) => (
+      <div key={i} className="flex items-center gap-4 p-4">
+        <div className="h-16 w-16 rounded-lg bg-raised" />
+        <div className="h-4 w-1/2 rounded bg-raised" />
+        <div className="ml-auto h-4 w-24 rounded bg-raised" />
+      </div>
     ))}
   </div>
 );
@@ -45,29 +52,27 @@ function Deals() {
   if (deals?.length === 0) return null;
   return (
     <section>
-      <h2 className="text-2xl font-bold">Marked down right now</h2>
-      <p className="text-slate-600 mt-1 mb-6">Discounts as shown by the stores themselves.</p>
+      <h2 className="text-3xl font-medium">Marked down right now</h2>
+      <p className="mt-2 mb-6 text-ink-2">Discounts as the stores list them, not checked against past prices</p>
       {!deals ? (
         <Skeletons />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {deals.map((d) => (
             <a
               key={d.url}
               href={d.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="bg-white rounded-xl border border-slate-200 hover:border-primary-300 hover:shadow-md transition overflow-hidden"
+              className="panel flex gap-4 p-4 hover:border-ink-3 transition-colors duration-150"
             >
-              <ProductImage src={d.image} className="h-44 p-4 border-b border-slate-100" />
-              <div className="p-4">
-                <h3 className="font-semibold line-clamp-2">{d.title}</h3>
-                <p className="mt-2">
-                  <span className="font-bold">{formatPrice(d.price)}</span>
-                  <s className="ml-2 text-sm text-slate-400">{formatPrice(d.oldPrice!)}</s>
-                </p>
-                <p className="mt-1 text-sm text-slate-600">
-                  {d.store}, <span className="font-semibold text-emerald-700">{d.discount}% off</span>
+              <ProductImage src={d.image} className="h-24 w-24" />
+              <div className="min-w-0 flex flex-col">
+                <h3 className="text-sm font-medium leading-5 line-clamp-2">{d.title}</h3>
+                <p className="mt-1 text-sm text-ink-3">{d.store}</p>
+                <p className="mt-auto pt-2 tabular-nums">
+                  <span className="font-semibold">{formatPrice(d.price)}</span>
+                  <s className="ml-2 text-sm text-ink-3">{formatPrice(d.oldPrice!)}</s>
                 </p>
               </div>
             </a>
@@ -83,6 +88,7 @@ function Results({ result }: { result: SearchResult }) {
   const [sort, setSort] = useState<Sort>("best");
   const [store, setStore] = useState("");
   const [comparedOnly, setComparedOnly] = useState(false);
+  const [limit, setLimit] = useState(PAGE);
 
   const compared = result.products.filter((p) => p.offers.length > 1).length;
   const down = result.stores.filter((s) => !s.ok).map((s) => s.name);
@@ -97,22 +103,22 @@ function Results({ result }: { result: SearchResult }) {
     return list;
   }, [result, sort, store, comparedOnly]);
 
-  const select = "border border-slate-300 rounded-lg bg-white px-3 py-2 text-sm";
+  const select = "h-10 px-3 border border-line rounded-lg bg-white text-sm";
   return (
     <section>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-2xl font-bold break-words">Results for "{result.query}"</h2>
-          <p className="text-slate-600 mt-1">
-            {result.products.length} products, {compared} found in more than one store
+          <h2 className="text-3xl font-medium break-words">{result.query}</h2>
+          <p className="text-ink-2 mt-2">
+            {result.products.length} {result.products.length === 1 ? "product" : "products"}, {compared} sold by both stores
           </p>
         </div>
         {result.products.length > 0 && (
           <div className="flex flex-wrap items-center gap-3">
             {compared > 0 && (
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={comparedOnly} onChange={(e) => setComparedOnly(e.target.checked)} />
-                In several stores only
+                <input type="checkbox" className="h-4 w-4 accent-bottle" checked={comparedOnly} onChange={(e) => setComparedOnly(e.target.checked)} />
+                In both stores only
               </label>
             )}
             <select aria-label="Store" className={select} value={store} onChange={(e) => setStore(e.target.value)}>
@@ -132,19 +138,26 @@ function Results({ result }: { result: SearchResult }) {
       </div>
 
       {down.length > 0 && (
-        <p className="mb-6 px-4 py-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm">
+        <p className="mb-6 px-4 py-3 rounded-lg bg-raised text-sm">
           {down.join(" and ")} didn't respond, so these results are incomplete.
         </p>
       )}
 
       {products.length ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />
-          ))}
-        </div>
+        <>
+          <ul className="panel divide-y divide-line overflow-hidden">
+            {products.slice(0, limit).map((p) => (
+              <ProductRow key={p.id} product={p} onOpen={() => setSelected(p)} />
+            ))}
+          </ul>
+          {products.length > limit && (
+            <button onClick={() => setLimit((n) => n + PAGE)} className="btn-quiet mt-4 w-full">
+              Show more ({products.length - limit} left)
+            </button>
+          )}
+        </>
       ) : (
-        <p className="py-12 text-center text-slate-600">Nothing matched. Try fewer words, or check the stores below.</p>
+        <p className="py-12 text-center text-ink-2">Nothing matched. Try fewer words, or check the stores below.</p>
       )}
       {selected && <ProductModal product={selected} onClose={() => setSelected(null)} />}
     </section>
@@ -177,30 +190,41 @@ export default function Home() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <header className="bg-white border-b border-slate-200 px-4 sm:px-6">
-        <div className={`max-w-3xl mx-auto text-center ${query ? "py-6" : "py-14 sm:py-20"}`}>
-          {!query && (
-            <>
-              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">Same product. Which store is cheaper?</h1>
-              <p className="mt-4 mb-8 text-lg text-slate-600">Search once to compare live prices from Shophive and iShopping.</p>
-            </>
-          )}
-          <SearchBar value={query} onSearch={(q) => setParams({ q })} />
-        </div>
+      <header className="on-green bg-bottle text-white">
+        {query ? (
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+            <SearchBar value={query} onSearch={(q) => setParams({ q })} />
+          </div>
+        ) : (
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-x-12">
+            <div className="self-center pt-12 pb-10 lg:py-24">
+              <h1 className="text-[40px] leading-[1.05] sm:text-6xl sm:leading-[1.04] font-medium tracking-[-0.02em]">
+                Same product, two shops, two prices
+              </h1>
+              <p className="mt-6 mb-8 max-w-[36rem] text-lg leading-7 text-bottle-pale">
+                Search once to see what Shophive and iShopping are charging for it today
+              </p>
+              <SearchBar value={query} onSearch={(q) => setParams({ q })} />
+            </div>
+            <div className="border-t-2 border-bottle-pale/30 lg:border-0 pb-12">
+              <HeroTags />
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-12">
         {!query ? (
           <Deals />
         ) : state.status === "loading" ? (
           <>
-            <p role="status" className="mb-6 text-slate-600">Checking the stores for "{query}"...</p>
+            <p role="status" className="mb-6 text-ink-2">Checking both stores for "{query}"</p>
             <Skeletons />
           </>
         ) : state.status === "error" ? (
           <div role="alert" className="py-12 text-center">
-            <p className="font-semibold">{state.message}</p>
-            <button onClick={() => setAttempt((n) => n + 1)} className="mt-4 px-5 py-2.5 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700">
+            <p className="font-medium">{state.message}</p>
+            <button onClick={() => setAttempt((n) => n + 1)} className="btn-primary mt-4">
               Try again
             </button>
           </div>
@@ -209,9 +233,9 @@ export default function Home() {
         )}
 
         {query && (
-          <aside className="mt-12 pt-6 border-t border-slate-200">
-            <h2 className="font-semibold">Check these stores yourself</h2>
-            <p className="text-sm text-slate-600 mt-1">They don't allow automated price checks.</p>
+          <aside className="mt-12">
+            <h2 className="text-xl font-medium">Also worth checking</h2>
+            <p className="text-sm text-ink-2 mt-1">These stores don't allow automated price checks, so search them directly</p>
             <div className="flex flex-wrap gap-3 mt-3">
               {LINK_OUT.map((s) => (
                 <a
@@ -219,9 +243,9 @@ export default function Home() {
                   href={s.url(encodeURIComponent(query))}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold hover:bg-slate-50"
+                  className="btn-quiet"
                 >
-                  {s.name} <ExternalLink className="h-4 w-4 text-slate-400" aria-hidden />
+                  {s.name} <ExternalLink className="h-4 w-4 text-ink-3" strokeWidth={1.5} aria-hidden />
                 </a>
               ))}
             </div>
