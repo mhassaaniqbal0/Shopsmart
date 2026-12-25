@@ -39,15 +39,23 @@ export default function Navbar() {
       }
     };
 
-    fetchNotifications();
-
-    const socket = io(API_URL, { auth: { token }, reconnectionAttempts: 5 });
+    // The host closes long connections and bills open ones, so connect only while the
+    // tab is visible and reload the list each time to catch anything missed.
+    const socket = io(API_URL, { auth: { token }, transports: ["websocket"], reconnectionAttempts: 5, autoConnect: false });
+    const sync = () => {
+      if (document.hidden) return void socket.disconnect();
+      fetchNotifications();
+      socket.connect();
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
     socket.on("newNotification", (n: { type: string; senderName: string }) => {
       fetchNotifications();
       toast(`${n.senderName} ${n.type === "like" ? "liked" : "replied to"} your post`);
     });
 
     return () => {
+      document.removeEventListener("visibilitychange", sync);
       socket.disconnect();
     };
   }, [isAuthenticated, token]);
