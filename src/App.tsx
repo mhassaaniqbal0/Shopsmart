@@ -13,8 +13,8 @@ const SharedWishlist = lazy(() => import("./pages/SharedWishlist"));
 function NotFound() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center">
-      <h1 className="text-2xl font-bold">Page not found</h1>
-      <Link to="/" className="text-primary-700 font-semibold hover:underline">Go to search</Link>
+      <h1 className="text-3xl font-medium">Page not found</h1>
+      <Link to="/" className="link">Go to search</Link>
     </div>
   );
 }

@@ -1,46 +1,23 @@
-/**  @type {import('tailwindcss').Config} */
+/** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        primary: {
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          200: "#c7d2fe",
-          300: "#a5b4fc",
-          400: "#818cf8",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
-          800: "#3730a3",
-          900: "#312e81",
-        },
-        secondary: {
-          50: "#faf5ff",
-          100: "#f3e8ff",
-          200: "#e9d5ff",
-          300: "#d8b4fe",
-          400: "#c084fc",
-          500: "#a855f7",
-          600: "#9333ea",
-          700: "#7e22ce",
-          800: "#6b21a8",
-          900: "#581c87",
-        },
-        accent: {
-          50: "#fff7ed",
-          100: "#ffedd5",
-          200: "#fed7aa",
-          300: "#fdba74",
-          400: "#fb923c",
-          500: "#f97316",
-          600: "#ea580c",
-          700: "#c2410c",
-          800: "#9a3412",
-          900: "#7c2d12",
-        },
+        page: "#f6f7f5",
+        raised: "#edefeb",
+        line: "#dfe3dd",
+        ink: { DEFAULT: "#16201b", 2: "#48534d", 3: "#626d67" },
+        bottle: { DEFAULT: "#0f3d2e", dark: "#0a2e22", pale: "#bdd0c6" },
+        marigold: { DEFAULT: "#f4b52b", dark: "#e5a413" }, // reserved for the lowest price and the search button
+        good: "#14723f",
+        bad: "#b3261e",
       },
+      fontFamily: {
+        sans: ["Instrument Sans Variable", "system-ui", "sans-serif"],
+        display: ["Bricolage Grotesque Variable", "Instrument Sans Variable", "system-ui", "sans-serif"],
+      },
+      transitionTimingFunction: { DEFAULT: "cubic-bezier(0.22, 1, 0.36, 1)" },
     },
   },
   plugins: [],

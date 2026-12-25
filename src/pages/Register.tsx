@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, errorMessage } from "../lib/api";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
+import AuthLayout, { Field } from "../components/AuthLayout";
 import { useAuth, type User } from "../context/AuthContext";
 
 export default function Register() {
@@ -44,64 +45,16 @@ export default function Register() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4 py-12">
-      <form onSubmit={handleRegister} className="bg-white p-8 md:p-10 rounded-2xl shadow-sm w-full max-w-md space-y-6 border border-slate-200">
-        <div className="text-center mb-6">
-          <div className="w-12 h-12 bg-primary-600 rounded-xl flex items-center justify-center mb-4 shadow-sm mx-auto">
-            <span className="text-white font-bold text-2xl tracking-tight">S</span>
-          </div>
-          <h2 className="text-3xl font-bold text-slate-900 mb-2">Create Account</h2>
-          <p className="text-slate-600">Join ShopSmart and start saving today</p>
-        </div>
-
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Full Name</label>
-            <input
-              type="text"
-              className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-              placeholder="Enter your full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
-            <input
-              type="email"
-              className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Password</label>
-            <input
-              type="password"
-              className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-              placeholder="Create a password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-primary-600 hover:bg-primary-700 text-white py-3 rounded-lg text-lg font-semibold shadow-sm transition-colors"
-        >
-          {loading ? "Creating account..." : "Register"}
-        </button>
-
-        <p className="text-sm text-center text-slate-600 pt-2">
-          Already have an account?{" "}
-          <Link to="/login" className="text-primary-700 hover:text-primary-800 font-semibold">Login</Link>
-        </p>
-      </form>
-    </div>
+    <AuthLayout title="Create account" intro="Save products to wishlists and join the community" onSubmit={handleRegister}>
+      <Field label="Full name" id="name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+      <Field label="Email" id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <Field label="Password, 8 characters or more" id="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <button type="submit" disabled={loading} className="btn-primary w-full h-11">
+        {loading ? "Creating account" : "Create account"}
+      </button>
+      <p className="text-sm text-ink-2">
+        Already have an account? <Link to="/login" className="link">Log in</Link>
+      </p>
+    </AuthLayout>
   );
 }

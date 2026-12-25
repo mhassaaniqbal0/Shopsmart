@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, errorMessage } from "../lib/api";
 import { Link } from "react-router-dom";
+import AuthLayout, { Field } from "../components/AuthLayout";
 import { toast } from "react-hot-toast";
 
 export default function ForgotPassword() {
@@ -33,42 +34,12 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4 py-12">
-      <form onSubmit={handleSubmit} className="bg-white p-8 md:p-10 rounded-2xl shadow-sm w-full max-w-md space-y-6 border border-slate-200">
-        <div className="text-center mb-6">
-          <div className="w-12 h-12 bg-primary-600 rounded-xl flex items-center justify-center mb-4 shadow-sm mx-auto">
-            <span className="text-white font-bold text-2xl tracking-tight">S</span>
-          </div>
-          <h2 className="text-3xl font-bold text-slate-900 mb-2">Forgot Password</h2>
-          <p className="text-slate-600">Enter your registered email address</p>
-        </div>
-
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
-            <input
-              type="email"
-              className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-primary-600 hover:bg-primary-700 text-white py-3 rounded-lg text-lg font-semibold shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {loading ? "Sending..." : "Send Reset Link"}
-        </button>
-
-        <p className="text-sm text-center text-slate-600 pt-2">
-          Remembered your password?{" "}
-          <Link to="/login" className="text-primary-700 hover:text-primary-800 font-semibold">Back to login</Link>
-        </p>
-      </form>
-    </div>
+    <AuthLayout title="Reset your password" intro="Enter your account email and we'll send you a link" onSubmit={handleSubmit}>
+      <Field label="Email" id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <button type="submit" disabled={loading} className="btn-primary w-full h-11">
+        {loading ? "Sending" : "Send reset link"}
+      </button>
+      <p className="text-sm"><Link to="/login" className="link">Back to log in</Link></p>
+    </AuthLayout>
   );
 }

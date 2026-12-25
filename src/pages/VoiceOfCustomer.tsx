@@ -5,18 +5,9 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { API_URL, errorMessage } from '../lib/api';
 import { vocService, type Comment as BaseComment } from '../services/vocService';
-import { 
-  MessageSquare, 
-  Send, 
-  Image as ImageIcon, 
-  Video, 
-  HelpCircle, 
-  Heart,
-  Share2,
-  X,
-  CheckCircle2,
-  User
-} from 'lucide-react';
+import { Heart, ImagePlus, MessageSquare, Share2, X } from 'lucide-react';
+
+const ICON = { className: 'h-4 w-4', strokeWidth: 1.5 };
 
 interface Comment extends BaseComment {
   hasLiked: boolean;
@@ -182,286 +173,168 @@ const VoiceOfCustomer: React.FC = () => {
     setUploadedFiles(uploadedFiles.filter((_, i) => i !== index));
   };
 
+  const action = 'inline-flex items-center gap-2 h-8 text-sm transition-colors duration-150';
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Navbar />
-      
-      <main className="flex-grow max-w-7xl mx-auto px-4 py-12 w-full">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-extrabold text-slate-900 mb-4">Community and feedback</h1>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Your feedback drives our innovation. Share your thoughts, report issues, or suggest new features to help us make ShopSmart better for everyone.
-          </p>
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-          {/* Left Column: Community Discussions */}
-          <div className="lg:col-span-2 space-y-8">
-            <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
-              <div className="p-6 bg-slate-900 text-white">
-                <div className="flex items-center space-x-2">
-                  <MessageSquare className="w-6 h-6" />
-                  <h2 className="text-xl font-bold">Community Discussions</h2>
-                </div>
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-12">
+        <h1 className="text-4xl font-medium">Community and feedback</h1>
+        <p className="mt-3 max-w-xl text-lg text-ink-2">
+          Found a wrong price, a good deal or a store worth adding? Tell other shoppers, or tell us
+        </p>
+
+        <div className="mt-12 grid lg:grid-cols-[1fr_320px] gap-12 items-start">
+          <section>
+            <form onSubmit={handleAddComment} className="panel p-4">
+              <label htmlFor="post" className="sr-only">Write a post</label>
+              <textarea
+                id="post"
+                rows={3}
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                placeholder="Write a post"
+                className="field"
+              />
+              {uploadedFiles.length > 0 && (
+                <ul className="flex flex-wrap gap-2 mt-3">
+                  {uploadedFiles.map((file, idx) => (
+                    <li key={idx} className="flex items-center gap-1 h-8 pl-3 rounded-lg bg-raised text-sm">
+                      <span className="max-w-40 truncate">{file.name}</span>
+                      <button type="button" aria-label={`Remove ${file.name}`} onClick={() => removeFile(idx)} className="h-8 w-8 flex items-center justify-center text-ink-2 hover:text-ink">
+                        <X {...ICON} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex items-center justify-between gap-3 mt-3">
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="btn -ml-2 px-2 text-ink-2 hover:text-ink">
+                  <ImagePlus className="h-[18px] w-[18px]" strokeWidth={1.5} /> Add photo or video
+                </button>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleFileChange}
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                  className="hidden"
+                />
+                <button type="submit" className="btn-primary">Post</button>
               </div>
+            </form>
 
-              <div className="p-6">
-                {/* Comment Input Area */}
-                <form onSubmit={handleAddComment} className="mb-10 bg-gray-50 p-6 rounded-xl border-2 border-dashed border-gray-200">
-                  <div className="flex space-x-4">
-                    <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center text-primary-600 shrink-0">
-                      <User className="w-6 h-6" />
-                    </div>
-                    <div className="flex-grow space-y-4">
-                      <textarea
-                        value={newComment}
-                        onChange={(e) => setNewComment(e.target.value)}
-                        placeholder="What's on your mind? Share your ShopSmart experience..."
-                        className="w-full bg-white border border-gray-200 rounded-xl p-4 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all resize-none h-28"
-                      />
-                      
-                      <div className="flex items-center justify-between">
-                        <div className="flex space-x-2">
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="flex items-center space-x-1 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors"
-                          >
-                            <ImageIcon className="w-4 h-4 text-primary-500" />
-                            <span>Photo</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="flex items-center space-x-1 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors"
-                          >
-                            <Video className="w-4 h-4 text-secondary-500" />
-                            <span>Video</span>
-                          </button>
-                          <input
-                            type="file"
-                            ref={fileInputRef}
-                            onChange={handleFileChange}
-                            multiple
-                            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-                            className="hidden"
-                          />
-                        </div>
-                        <button
-                          type="submit"
-                          className="flex items-center space-x-2 px-6 py-2 bg-primary-600 hover:bg-primary-700 transition-colors text-white rounded-lg font-bold shadow-sm"
-                        >
-                          <Send className="w-4 h-4" />
-                          <span>Post Comment</span>
-                        </button>
+            {loading ? (
+              <p role="status" className="py-12 text-ink-2">Loading posts</p>
+            ) : comments.length === 0 ? (
+              <p className="py-12 text-ink-2">No posts yet</p>
+            ) : (
+              <ul className="mt-4 divide-y divide-line">
+                {comments.map((comment) => (
+                  <li key={comment._id} className="py-6">
+                    <p className="text-sm">
+                      <span className="font-medium">{comment.userName}</span>
+                      <span className="ml-2 text-ink-3">{comment.timestamp}</span>
+                    </p>
+                    <p className="mt-2 leading-6 whitespace-pre-line break-words">{comment.text}</p>
+
+                    {comment.media.length > 0 && (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">
+                        {comment.media.map((m, i) =>
+                          m.type === 'image' ? (
+                            <img key={i} src={m.url} alt={`Posted by ${comment.userName}`} loading="lazy" className="aspect-square w-full object-cover rounded-lg" />
+                          ) : (
+                            <video key={i} src={m.url} controls className="aspect-square w-full object-cover rounded-lg bg-ink" />
+                          )
+                        )}
                       </div>
+                    )}
 
-                      {/* Uploaded Files Preview */}
-                      {uploadedFiles.length > 0 && (
-                        <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-100">
-                          {uploadedFiles.map((file, idx) => (
-                            <div key={idx} className="relative group w-20 h-20 rounded-lg overflow-hidden border border-gray-200">
-                              <img
-                                src={URL.createObjectURL(file)}
-                                alt="preview"
-                                className="w-full h-full object-cover"
-                              />
-                              <button
-                                type="button"
-                                aria-label="Remove file"
-                                onClick={() => removeFile(idx)}
-                                className="absolute top-1 right-1 bg-black/50 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </form>
-
-                {/* Comments List */}
-                <div className="space-y-8">
-                  {loading ? (
-                    <div className="text-center py-10">
-                      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600 mx-auto mb-4"></div>
-                      <p className="text-gray-500">Loading community discussions...</p>
-                    </div>
-                  ) : comments.length === 0 ? (
-                    <div className="text-center py-10 text-gray-500">
-                      No discussions yet. Be the first to start one!
-                    </div>
-                  ) : (
-                    comments.map((comment) => (
-                      <div key={comment._id} className="group relative">
-                        <div className="flex space-x-4">
-                          <div className="w-10 h-10 bg-gradient-to-br from-primary-100 to-secondary-100 rounded-full flex items-center justify-center text-primary-600 shrink-0 font-bold">
-                            {comment.userName.charAt(0)}
-                          </div>
-                          <div className="flex-grow">
-                            <div className="flex items-center justify-between mb-1">
-                              <h4 className="font-bold text-gray-900">{comment.userName}</h4>
-                              <span className="text-xs text-gray-400">{comment.timestamp}</span>
-                            </div>
-                            <p className="text-gray-700 leading-relaxed mb-4">{comment.text}</p>
-                            
-                            {comment.media && comment.media.length > 0 && (
-                              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
-                                {comment.media.map((m, i) => (
-                                  <div key={i} className="rounded-xl overflow-hidden border border-gray-100 aspect-square">
-                                    {m.type === 'image' ? (
-                                      <img src={m.url} alt="User upload" className="w-full h-full object-cover" />
-                                    ) : (
-                                      <video src={m.url} className="w-full h-full object-cover" controls />
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
-                            <div className="flex items-center space-x-6">
-                            <button
-                              onClick={() => toggleLike(comment._id)}
-                              className={`flex items-center space-x-1.5 text-sm font-medium transition-colors ${
-                                comment.hasLiked ? 'text-primary-600' : 'text-gray-500 hover:text-primary-600'
-                              }`}
-                            >
-                              <Heart className={`w-4 h-4 ${comment.hasLiked ? 'fill-current' : ''}`} />
-                              <span>{comment.likes}</span>
-                            </button>
-                            <button 
-                              onClick={() => setShowReplyInput({ ...showReplyInput, [comment._id]: !showReplyInput[comment._id] })}
-                              className="flex items-center space-x-1.5 text-sm font-medium text-gray-500 hover:text-secondary-600 transition-colors"
-                            >
-                              <MessageSquare className="w-4 h-4" />
-                              <span>{comment.replies.length} Replies</span>
-                            </button>
-                            <button 
-                              onClick={() => handleShare(comment._id)}
-                              className="flex items-center space-x-1.5 text-sm font-medium text-gray-500 hover:text-gray-700 transition-colors"
-                            >
-                              <Share2 className="w-4 h-4" />
-                              <span>{comment.shareCount || 0}</span>
-                            </button>
-                          </div>
-
-                          {/* Replies Section */}
-                          {comment.replies.length > 0 && (
-                            <div className="mt-4 space-y-4 pl-6 border-l-2 border-gray-100">
-                              {comment.replies.map((reply, idx) => (
-                                <div key={idx} className="bg-gray-50 p-3 rounded-lg">
-                                  <div className="flex items-center justify-between mb-1">
-                                    <span className="font-bold text-sm text-gray-900">{reply.userName}</span>
-                                    <span className="text-[10px] text-gray-400">{new Date(reply.createdAt).toLocaleDateString()}</span>
-                                  </div>
-                                  <p className="text-sm text-gray-700">{reply.text}</p>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Reply Input */}
-                          {showReplyInput[comment._id] && (
-                            <div className="mt-4 flex space-x-2">
-                              <input 
-                                type="text"
-                                value={replyText[comment._id] || ''}
-                                onChange={(e) => setReplyText({ ...replyText, [comment._id]: e.target.value })}
-                                placeholder="Write a reply..."
-                                className="flex-grow bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary-500 outline-none"
-                              />
-                              <button 
-                                onClick={() => handleAddReply(comment._id)}
-                                className="px-3 py-1.5 bg-primary-600 text-white rounded-lg text-sm font-bold hover:bg-primary-700 transition-colors"
-                              >
-                                Reply
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Feedback & Support */}
-          <div className="space-y-8">
-            <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
-              <div className="p-6 bg-slate-900 text-white">
-                <div className="flex items-center space-x-2">
-                  <HelpCircle className="w-6 h-6" />
-                  <h2 className="text-xl font-bold">Feedback & Support</h2>
-                </div>
-              </div>
-
-              <div className="p-6">
-                {submitted ? (
-                  <div className="text-center py-12 animate-in fade-in zoom-in duration-500">
-                    <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
-                      <CheckCircle2 className="w-12 h-12" />
-                    </div>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-2">Thank You!</h3>
-                    <p className="text-gray-600">Your feedback has been received. Our team will look into it shortly.</p>
-                  </div>
-                ) : (
-                  <form onSubmit={handleFeedbackSubmit} className="space-y-6">
-                    <div>
-                      <label className="block text-sm font-bold text-gray-700 mb-2">Issue Type</label>
-                      <select
-                        value={feedback.type}
-                        onChange={(e) => setFeedback({ ...feedback, type: e.target.value })}
-                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-secondary-500 outline-none transition-all"
+                    <div className="flex items-center gap-6 mt-3 text-ink-2 tabular-nums">
+                      <button
+                        onClick={() => toggleLike(comment._id)}
+                        aria-pressed={comment.hasLiked}
+                        aria-label={`Like, ${comment.likes}`}
+                        className={`${action} ${comment.hasLiked ? 'text-bottle font-medium' : 'hover:text-ink'}`}
                       >
-                        <option>Feedback</option>
-                        <option>Technical Issue</option>
-                        <option>Feature Request</option>
-                        <option>Pricing Concern</option>
-                        <option>Other</option>
-                      </select>
+                        <Heart {...ICON} fill={comment.hasLiked ? 'currentColor' : 'none'} /> {comment.likes}
+                      </button>
+                      <button
+                        onClick={() => setShowReplyInput({ ...showReplyInput, [comment._id]: !showReplyInput[comment._id] })}
+                        className={`${action} hover:text-ink`}
+                      >
+                        <MessageSquare {...ICON} /> Reply
+                      </button>
+                      <button onClick={() => handleShare(comment._id)} className={`${action} hover:text-ink`}>
+                        <Share2 {...ICON} /> Share{comment.shareCount ? ` (${comment.shareCount})` : ''}
+                      </button>
                     </div>
 
-                    <div>
-                      <label className="block text-sm font-bold text-gray-700 mb-2">Subject</label>
-                      <input
-                        type="text"
-                        required
-                        value={feedback.subject}
-                        onChange={(e) => setFeedback({ ...feedback, subject: e.target.value })}
-                        placeholder="Short summary of your concern"
-                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-secondary-500 outline-none transition-all"
-                      />
-                    </div>
+                    {comment.replies.length > 0 && (
+                      <ul className="mt-4 pl-4 border-l border-line space-y-4">
+                        {comment.replies.map((reply, idx) => (
+                          <li key={idx} className="text-sm">
+                            <span className="font-medium">{reply.userName}</span>
+                            <span className="ml-2 text-ink-3">{new Date(reply.createdAt).toLocaleDateString([], { dateStyle: 'medium' })}</span>
+                            <p className="mt-1 leading-5 break-words">{reply.text}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
 
-                    <div>
-                      <label className="block text-sm font-bold text-gray-700 mb-2">Detailed Message</label>
-                      <textarea
-                        required
-                        value={feedback.message}
-                        onChange={(e) => setFeedback({ ...feedback, message: e.target.value })}
-                        placeholder="Tell us more about your experience or the issue you encountered..."
-                        className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-secondary-500 outline-none transition-all h-40 resize-none"
-                      />
-                    </div>
+                    {showReplyInput[comment._id] && (
+                      <form
+                        className="mt-4 flex gap-2"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleAddReply(comment._id);
+                        }}
+                      >
+                        <input
+                          aria-label={`Reply to ${comment.userName}`}
+                          autoFocus
+                          value={replyText[comment._id] || ''}
+                          onChange={(e) => setReplyText({ ...replyText, [comment._id]: e.target.value })}
+                          className="field h-10"
+                        />
+                        <button type="submit" className="btn-primary">Reply</button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-                    <button
-                      type="submit"
-                      className="w-full py-4 bg-primary-600 hover:bg-primary-700 transition-colors text-white rounded-xl font-bold shadow-sm flex items-center justify-center space-x-2"
-                    >
-                      <Send className="w-5 h-5" />
-                      <span>Submit Feedback</span>
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
-
-          </div>
+          <aside>
+            <h2 className="text-xl font-medium">Write to us privately</h2>
+            {submitted ? (
+              <p role="status" className="mt-4 text-good font-medium">Feedback sent</p>
+            ) : (
+              <form onSubmit={handleFeedbackSubmit} className="mt-4 space-y-4">
+                <div>
+                  <label htmlFor="fb-type" className="label">Topic</label>
+                  <select id="fb-type" value={feedback.type} onChange={(e) => setFeedback({ ...feedback, type: e.target.value })} className="field">
+                    <option>Feedback</option>
+                    <option value="Technical Issue">Technical issue</option>
+                    <option value="Feature Request">Feature request</option>
+                    <option value="Pricing Concern">Pricing concern</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="fb-subject" className="label">Subject</label>
+                  <input id="fb-subject" required value={feedback.subject} onChange={(e) => setFeedback({ ...feedback, subject: e.target.value })} className="field" />
+                </div>
+                <div>
+                  <label htmlFor="fb-message" className="label">Message</label>
+                  <textarea id="fb-message" required rows={5} value={feedback.message} onChange={(e) => setFeedback({ ...feedback, message: e.target.value })} className="field" />
+                </div>
+                <button type="submit" className="btn-quiet w-full">Send feedback</button>
+              </form>
+            )}
+          </aside>
         </div>
       </main>
 
