@@ -1,25 +1,21 @@
 import { useState } from "react";
-import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { api, errorMessage } from "../lib/api";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
+import { useAuth, type User } from "../context/AuthContext";
 
 export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { login } = useAuth();
 
-  const handleRegister = async () => {
-    // ✅ Basic frontend validation before sending request
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!name || !email || !password) {
       toast.error("Please fill in all fields.");
-      return;
-    }
-
-    // Username: alphabets only (no spaces, numbers, or special characters)
-    const nameRegex = /^[A-Za-z]+$/;
-    if (!nameRegex.test(name)) {
-      toast.error("Username should contain letters only.");
       return;
     }
 
@@ -29,30 +25,27 @@ export default function Register() {
       return;
     }
 
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters long.");
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters long.");
       return;
     }
 
     try {
-      await axios.post("http://localhost:5000/api/auth/signup", {
-        name,
-        email,
-        password,
-      });
-
-      toast.success("Registration successful!");
-      navigate("/login");
-    } catch (err: any) {
-      const errorMsg =
-        err.response?.data?.message || "Registration failed. Try again.";
-      toast.error(errorMsg);
+      setLoading(true);
+      const { data } = await api.post<{ token: string; user: User }>("/auth/signup", { name, email, password });
+      login(data.token, data.user);
+      toast.success("Account created");
+      navigate("/");
+    } catch (err) {
+      toast.error(errorMessage(err, "Registration failed. Please try again."));
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4 py-12">
-      <div className="bg-white p-8 md:p-10 rounded-2xl shadow-sm w-full max-w-md space-y-6 border border-slate-200">
+      <form onSubmit={handleRegister} className="bg-white p-8 md:p-10 rounded-2xl shadow-sm w-full max-w-md space-y-6 border border-slate-200">
         <div className="text-center mb-6">
           <div className="w-12 h-12 bg-primary-600 rounded-xl flex items-center justify-center mb-4 shadow-sm mx-auto">
             <span className="text-white font-bold text-2xl tracking-tight">S</span>
@@ -97,19 +90,18 @@ export default function Register() {
         </div>
 
         <button
-          onClick={handleRegister}
+          type="submit"
+          disabled={loading}
           className="w-full bg-primary-600 hover:bg-primary-700 text-white py-3 rounded-lg text-lg font-semibold shadow-sm transition-colors"
         >
-          Register
+          {loading ? "Creating account..." : "Register"}
         </button>
 
         <p className="text-sm text-center text-slate-600 pt-2">
           Already have an account?{" "}
-          <a href="/login" className="text-primary-700 hover:text-primary-800 font-semibold">
-            Login
-          </a>
+          <Link to="/login" className="text-primary-700 hover:text-primary-800 font-semibold">Login</Link>
         </p>
-      </div>
+      </form>
     </div>
   );
 }

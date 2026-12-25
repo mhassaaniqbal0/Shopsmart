@@ -1,13 +1,14 @@
 import { useState } from "react";
-import axios from "axios";
+import { api, errorMessage } from "../lib/api";
+import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 
 export default function ForgotPassword() {
-  const API = "http://localhost:5000/api/auth";
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!email) {
       toast.error("Please enter your email address.");
       return;
@@ -21,11 +22,11 @@ export default function ForgotPassword() {
 
     try {
       setLoading(true);
-      await axios.post(`${API}/forgot-password`, { email });
+      await api.post("/auth/forgot-password", { email });
       toast.success("If that email exists, a reset link has been sent.");
       setEmail("");
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || "Error sending reset link");
+    } catch (err) {
+      toast.error(errorMessage(err, "Couldn't send the reset link."));
     } finally {
       setLoading(false);
     }
@@ -33,7 +34,7 @@ export default function ForgotPassword() {
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4 py-12">
-      <div className="bg-white p-8 md:p-10 rounded-2xl shadow-sm w-full max-w-md space-y-6 border border-slate-200">
+      <form onSubmit={handleSubmit} className="bg-white p-8 md:p-10 rounded-2xl shadow-sm w-full max-w-md space-y-6 border border-slate-200">
         <div className="text-center mb-6">
           <div className="w-12 h-12 bg-primary-600 rounded-xl flex items-center justify-center mb-4 shadow-sm mx-auto">
             <span className="text-white font-bold text-2xl tracking-tight">S</span>
@@ -56,7 +57,7 @@ export default function ForgotPassword() {
         </div>
 
         <button
-          onClick={handleSubmit}
+          type="submit"
           disabled={loading}
           className="w-full bg-primary-600 hover:bg-primary-700 text-white py-3 rounded-lg text-lg font-semibold shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -65,11 +66,9 @@ export default function ForgotPassword() {
 
         <p className="text-sm text-center text-slate-600 pt-2">
           Remembered your password?{" "}
-          <a href="/login" className="text-primary-700 hover:text-primary-800 font-semibold">
-            Back to login
-          </a>
+          <Link to="/login" className="text-primary-700 hover:text-primary-800 font-semibold">Back to login</Link>
         </p>
-      </div>
+      </form>
     </div>
   );
 }
