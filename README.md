@@ -1,59 +1,25 @@
-<<<<<<< HEAD
-# React + TypeScript + Vite
+# ShopSmart
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Search once and compare live prices for the same product across Pakistani online stores. Built with React, TypeScript and Tailwind CSS. The API is in [Shopsmart-Backend](https://github.com/mhassaaniqbal0/Shopsmart-Backend).
 
-Currently, two official plugins are available:
+- Matches the same product across Shophive and iShopping and shows how much you save
+- Links to the same search on Daraz, Telemart and OLX, which don't allow automated price checks
+- Price history recorded from real searches
+- Shareable wishlists, community posts and live notifications
+- Voice search in supported browsers
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Run it
 
-## Expanding the ESLint configuration
+Start the API first, then:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```bash
+npm install
+cp .env.example .env
+npm run dev      # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+`npm run build` type checks and builds. `npm run lint` checks the code.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Deploy
 
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
-```
-=======
-# Shopsmart
-ShopSmart is a web and mobile application that allows users to search for any product and instantly compare its prices, reviews, availability, and seller reputation across various Pakistani e-commerce platforms like Daraz, Temu, OLX, and others. 
->>>>>>> 6b7e642cd814e04de4ff47dda08ff575267f6398
+Import the repo on Vercel and set `VITE_API_URL` to the API address. Add the Vercel address to `CLIENT_URL` on the API.

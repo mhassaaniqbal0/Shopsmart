@@ -1,224 +1,113 @@
-// src/pages/Login.tsx
 import { useState } from "react";
-import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
-import { jwtDecode } from "jwt-decode";
+import { useAuth, type User } from "../context/AuthContext";
+import { api, errorMessage } from "../lib/api";
+
+const GOOGLE_ENABLED = !!import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 export default function Login() {
-  const [email, setEmail] = useState<string>("");
-  const [password, setPassword] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(false);
-
-  // 2FA states
-  const [twoFactorMode, setTwoFactorMode] = useState<boolean>(false);
-  const [twoFactorToken, setTwoFactorToken] = useState<string>("");
-  const [otp, setOtp] = useState<string>("");
-
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const API = "http://localhost:5000/api/auth";
+  const { login } = useAuth();
 
-  const validateEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
-
-  // ==================== LOGIN HANDLER ====================
-  const handleLogin = async () => {
-    if (!email || !password) {
-      toast.error("Please enter both email and password.");
-      return;
-    }
-    if (!validateEmail(email)) {
-      toast.error("Please enter a valid email address.");
-      return;
-    }
-
+  const signIn = async (path: string, body: object) => {
     setLoading(true);
     try {
-      const res = await axios.post<any>(`${API}/login`, { email, password });
-
-      if (res.data?.twoFactorRequired) {
-        setTwoFactorMode(true);
-        setTwoFactorToken(res.data.twoFactorToken);
-        toast("2FA code sent to your email. Enter it below.");
-        setLoading(false);
-        return;
-      }
-
-      const token = res.data.token;
-      const user = res.data.user ?? null;
-
-      if (token) localStorage.setItem("token", token);
-      if (user) {
-        localStorage.setItem("user", JSON.stringify(user));
-      } else if (token) {
-        try {
-          const decoded: any = jwtDecode(token as unknown as string);
-          const name = decoded?.name ?? decoded?.email ?? "";
-          const emailFromToken = decoded?.email ?? "";
-          localStorage.setItem("user", JSON.stringify({ name, email: emailFromToken }));
-        } catch {
-          // ignore decode errors
-        }
-      }
-
-      toast.success(`Welcome back${user?.name ? `, ${user.name}` : "!"}`);
+      const { data } = await api.post<{ token: string; user: User }>(path, body);
+      login(data.token, data.user);
       navigate("/");
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Login failed. Try again.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Login failed. Please try again."));
     } finally {
       setLoading(false);
     }
   };
 
-  // ==================== VERIFY OTP ====================
-  const handleVerifyOtp = async () => {
-    if (!otp) {
-      toast.error("Please enter the OTP code.");
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await axios.post<any>(`${API}/2fa/verify`, {
-        twoFactorToken,
-        code: otp,
-      });
-
-      const token = res.data.token;
-      if (token) localStorage.setItem("token", token);
-      if (res.data.user) localStorage.setItem("user", JSON.stringify(res.data.user));
-
-      toast.success("Login successful!");
-      setTwoFactorMode(false);
-      setTwoFactorToken("");
-      setOtp("");
-      navigate("/");
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Invalid OTP. Try again.");
-    } finally {
-      setLoading(false);
-    }
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password) return toast.error("Please enter both email and password.");
+    signIn("/auth/login", { email, password });
   };
 
-  // ==================== GOOGLE LOGIN ====================
-  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
-    const idToken = credentialResponse?.credential;
-    if (!idToken) {
-      toast.error("Google sign-in failed (no token).");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await axios.post<any>(`${API}/google`, { idToken });
-      const token = res.data.token;
-      if (token) localStorage.setItem("token", token);
-      if (res.data.user) localStorage.setItem("user", JSON.stringify(res.data.user));
-
-      toast.success("Signed in with Google!");
-      navigate("/");
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Google sign-in failed.");
-    } finally {
-      setLoading(false);
-    }
+  const handleGoogle = ({ credential }: CredentialResponse) => {
+    if (credential) signIn("/auth/google", { idToken: credential });
   };
 
-  const handleGoogleError = () => {
-    toast.error("Google sign-in cancelled or failed.");
-  };
-
-  const cancelTwoFactor = () => {
-    setTwoFactorMode(false);
-    setTwoFactorToken("");
-    setOtp("");
-  };
-
-  // ==================== RENDER ====================
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100 px-4">
-      <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-sm space-y-5">
-        {!twoFactorMode ? (
-          <>
-            <h2 className="text-2xl font-bold text-center text-green-600">Login</h2>
-            <p className="text-sm text-gray-600 text-center">Welcome back to ShopSmart!</p>
+    <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4 py-12">
+      <form onSubmit={handleLogin} className="bg-white p-8 md:p-10 rounded-2xl shadow-sm w-full max-w-md space-y-6 border border-slate-200">
+        <div className="text-center mb-6">
+          <div className="w-12 h-12 mx-auto bg-primary-600 rounded-xl flex items-center justify-center mb-4 shadow-sm">
+            <span className="text-white font-bold text-2xl tracking-tight">S</span>
+          </div>
+          <h2 className="text-3xl font-bold text-slate-900 mb-2">Welcome Back</h2>
+          <p className="text-slate-600">Sign in to continue to ShopSmart</p>
+        </div>
 
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email"
-              className="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500"
+              placeholder="Enter your email"
+              className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
             />
+          </div>
 
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500"
+              placeholder="Enter your password"
+              className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
             />
+          </div>
+        </div>
 
-            <button
-              onClick={handleLogin}
-              disabled={loading}
-              className={`w-full py-3 rounded-lg text-white font-semibold ${
-                loading ? "bg-green-300 cursor-not-allowed" : "bg-green-600 hover:bg-green-700"
-              } transition`}
-            >
-              {loading ? "Logging in..." : "Login"}
-            </button>
+        <button
+          type="submit"
+          disabled={loading}
+          className={`w-full py-3 rounded-lg text-white font-semibold shadow-sm transition-colors ${
+            loading
+              ? "bg-gray-400 cursor-not-allowed"
+              : "bg-primary-600 hover:bg-primary-700"
+          }`}
+        >
+          {loading ? "Logging in..." : "Login"}
+        </button>
 
-            <div className="flex justify-between items-center text-sm">
-              <a href="/register" className="text-green-600 hover:underline">
-                Create account
-              </a>
-              <a href="/forgot-password" className="text-gray-600 hover:underline">
-                Forgot password?
-              </a>
-            </div>
+        <div className="flex justify-between items-center text-sm pt-2">
+          <Link to="/register" className="text-primary-700 hover:text-primary-800 font-medium">Create account</Link>
+          <Link to="/forgot-password" className="text-slate-600 hover:text-slate-900">Forgot password?</Link>
+        </div>
 
-            <div className="text-center mt-4">
-              <div className="inline-block">
-                <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} />
-              </div>
-            </div>
-          </>
-        ) : (
+        {GOOGLE_ENABLED && (
           <>
-            <h2 className="text-2xl font-bold text-center text-green-600">Two-Factor Authentication</h2>
-            <p className="text-sm text-gray-600 text-center">
-              A 6-digit code was sent to your email. It expires in 5 minutes.
-            </p>
+        <div className="relative my-6">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-gray-300"></div>
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="px-2 bg-white text-slate-500">Or continue with</span>
+          </div>
+        </div>
 
-            <input
-              type="text"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="Enter 6-digit OTP"
-              className="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500"
-            />
-
-            <div className="flex gap-2">
-              <button
-                onClick={handleVerifyOtp}
-                disabled={loading}
-                className={`flex-1 py-3 rounded-lg text-white font-semibold ${
-                  loading ? "bg-green-300 cursor-not-allowed" : "bg-green-600 hover:bg-green-700"
-                } transition`}
-              >
-                {loading ? "Verifying..." : "Verify OTP"}
-              </button>
-
-              <button
-                onClick={cancelTwoFactor}
-                className="flex-1 py-3 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition"
-              >
-                Cancel
-              </button>
-            </div>
+        <div className="text-center">
+          <div className="inline-block">
+            <GoogleLogin onSuccess={handleGoogle} onError={() => toast.error("Google sign-in failed.")} />
+          </div>
+        </div>
           </>
         )}
-      </div>
+      </form>
     </div>
   );
 }

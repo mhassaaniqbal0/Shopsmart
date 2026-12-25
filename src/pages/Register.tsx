@@ -1,16 +1,19 @@
 import { useState } from "react";
-import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { api, errorMessage } from "../lib/api";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
+import { useAuth, type User } from "../context/AuthContext";
 
 export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { login } = useAuth();
 
-  const handleRegister = async () => {
-    // ✅ Basic frontend validation before sending request
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!name || !email || !password) {
       toast.error("Please fill in all fields.");
       return;
@@ -22,75 +25,83 @@ export default function Register() {
       return;
     }
 
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters long.");
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters long.");
       return;
     }
 
     try {
-      await axios.post("http://localhost:5000/api/auth/signup", {
-        name,
-        email,
-        password,
-      });
-
-      toast.success("Registration successful! 🎉");
-      navigate("/login");
-    } catch (err: any) {
-      const errorMsg =
-        err.response?.data?.message || "Registration failed. Try again.";
-      toast.error(errorMsg);
+      setLoading(true);
+      const { data } = await api.post<{ token: string; user: User }>("/auth/signup", { name, email, password });
+      login(data.token, data.user);
+      toast.success("Account created");
+      navigate("/");
+    } catch (err) {
+      toast.error(errorMessage(err, "Registration failed. Please try again."));
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100 px-4">
-      <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-sm space-y-5">
-        <h2 className="text-2xl font-bold text-center text-green-600">
-          Create Account
-        </h2>
-        <p className="text-sm text-gray-600 text-center">
-          Join ShopSmart today
-        </p>
+    <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4 py-12">
+      <form onSubmit={handleRegister} className="bg-white p-8 md:p-10 rounded-2xl shadow-sm w-full max-w-md space-y-6 border border-slate-200">
+        <div className="text-center mb-6">
+          <div className="w-12 h-12 bg-primary-600 rounded-xl flex items-center justify-center mb-4 shadow-sm mx-auto">
+            <span className="text-white font-bold text-2xl tracking-tight">S</span>
+          </div>
+          <h2 className="text-3xl font-bold text-slate-900 mb-2">Create Account</h2>
+          <p className="text-slate-600">Join ShopSmart and start saving today</p>
+        </div>
 
-        <input
-          type="text"
-          className="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500"
-          placeholder="Full Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Full Name</label>
+            <input
+              type="text"
+              className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+              placeholder="Enter your full name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
 
-        <input
-          type="email"
-          className="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
+            <input
+              type="email"
+              className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
 
-        <input
-          type="password"
-          className="w-full p-3 border border-gray-300 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-500"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Password</label>
+            <input
+              type="password"
+              className="w-full p-3 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+              placeholder="Create a password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+        </div>
 
         <button
-          onClick={handleRegister}
-          className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg text-lg font-medium transition"
+          type="submit"
+          disabled={loading}
+          className="w-full bg-primary-600 hover:bg-primary-700 text-white py-3 rounded-lg text-lg font-semibold shadow-sm transition-colors"
         >
-          Register
+          {loading ? "Creating account..." : "Register"}
         </button>
 
-        <p className="text-sm text-center text-gray-600">
+        <p className="text-sm text-center text-slate-600 pt-2">
           Already have an account?{" "}
-          <a href="/login" className="text-green-600 hover:underline">
-            Login
-          </a>
+          <Link to="/login" className="text-primary-700 hover:text-primary-800 font-semibold">Login</Link>
         </p>
-      </div>
+      </form>
     </div>
   );
 }

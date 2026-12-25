@@ -1,214 +1,234 @@
-import { useState } from "react";
-import Navbar from "../components/Navbar";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { ExternalLink } from "lucide-react";
 import Footer from "../components/Footer";
-import SearchBar from "../components/SearchBar";
+import Navbar from "../components/Navbar";
 import ProductCard from "../components/ProductCard";
-import Filters from "../components/Filters";
+import ProductImage from "../components/ProductImage";
 import ProductModal from "../components/ProductModal";
-import { type Product } from "../types/Product";
-import groceryStatic from "../assets/grocery-static.png";
-import groceryGif from "../assets/grocery.gif";
+import SearchBar from "../components/SearchBar";
+import { errorMessage } from "../lib/api";
+import { searchService } from "../services/searchService";
+import { formatPrice, type Deal, type Product, type SearchResult } from "../types/Product";
 
-export default function Home() {
-  const allProducts: Product[] = [
-    {
-      id: "1",
-      name: "iPhone 13",
-      image: "https://tse3.mm.bing.net/th/id/OIP.ykw83Uy-wp2Ql2xKjH-vLAHaHa?pid=Api&P=0&h=220",
-      description: "Latest iPhone with A15 Bionic chip and dual-camera system.",
-      summary: "Best-in-class smartphone with powerful features.",
-      platformPrices: [
-        {
-          platform: "Daraz",
-          price: "Rs. 220,000",
-          link: "#",
-          rating: 4.8,
-          deliveryTime: "2-3 days",
-          stockAvailable: true,
-        },
-        {
-          platform: "OLX",
-          price: "Rs. 215,000",
-          link: "#",
-          rating: 4.2,
-          deliveryTime: "1-2 days",
-          stockAvailable: false,
-        },
-      ],
-    },
-    {
-      id: "2",
-      name: "Samsung Galaxy S22",
-      image: "https://tse1.mm.bing.net/th/id/OIP.XwJ889hbrMie6iA452AivgHaE7?pid=Api&P=0&h=220",
-      description: "Flagship Android phone with dynamic AMOLED display.",
-      summary: "High-end Samsung device with excellent camera.",
-      platformPrices: [
-        {
-          platform: "Daraz",
-          price: "Rs. 198,000",
-          link: "#",
-          rating: 4.6,
-          deliveryTime: "3-5 days",
-          stockAvailable: true,
-        },
-        {
-          platform: "OLX",
-          price: "Rs. 192,000",
-          link: "#",
-          rating: 4.3,
-          deliveryTime: "2-3 days",
-          stockAvailable: true,
-        },
-      ],
-    },
-    {
-      id: "3",
-      name: "Infinix Zero 30",
-      image: "https://tse4.mm.bing.net/th/id/OIP.LMtr_QpOp5Vh4rpUrdrFygHaEK?pid=Api&P=0&h=220",
-      description: "Affordable Infinix phone with strong battery life.",
-      summary: "Best budget phone with premium looks.",
-      platformPrices: [
-        {
-          platform: "Daraz",
-          price: "Rs. 65,000",
-          link: "#",
-          rating: 4.1,
-          deliveryTime: "2-4 days",
-          stockAvailable: true,
-        },
-        {
-          platform: "OLX",
-          price: "Rs. 63,000",
-          link: "#",
-          rating: 3.8,
-          deliveryTime: "1-2 days",
-          stockAvailable: true,
-        },
-      ],
-    },
-  ];
+// These stores don't allow automated price checks, so we link to their own search.
+const LINK_OUT = [
+  { name: "Daraz", url: (q: string) => `https://www.daraz.pk/catalog/?q=${q}` },
+  { name: "Telemart", url: (q: string) => `https://www.telemart.pk/search?q=${q}` },
+  { name: "OLX", url: (q: string) => `https://www.olx.com.pk/items/q-${q}` },
+];
 
-  const [query, setQuery] = useState("");
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [filtersVisible, setFiltersVisible] = useState(false);
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>(allProducts);
+type Sort = "best" | "low" | "high" | "saving";
+type State = { status: "loading" } | { status: "error"; message: string } | { status: "done"; result: SearchResult };
 
-  const handleSearch = (q: string) => {
-    setQuery(q);
-    const result = allProducts.filter((p) =>
-      p.name.toLowerCase().includes(q.toLowerCase())
-    );
-    setFilteredProducts(result);
-  };
+const Skeletons = () => (
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" aria-hidden>
+    {Array.from({ length: 8 }, (_, i) => (
+      <div key={i} className="h-80 rounded-xl bg-slate-200/60 animate-pulse" />
+    ))}
+  </div>
+);
 
-  const applyFilters = (filters: {
-    minPrice: number;
-    maxPrice: number;
-    platform: string[];
-    rating: number;
-    sortBy: string;
-  }) => {
-    let filtered = allProducts.filter((product) => {
-      const priceMatch = product.platformPrices.some((p) => {
-        const numeric = parseInt(p.price.replace(/[^\d]/g, ""));
-        return numeric >= filters.minPrice && numeric <= filters.maxPrice;
-      });
+function Deals() {
+  const [deals, setDeals] = useState<Deal[] | null>(null);
+  useEffect(() => {
+    let active = true;
+    searchService
+      .deals()
+      .then((d) => active && setDeals(d))
+      .catch(() => active && setDeals([]));
+    return () => {
+      active = false;
+    };
+  }, []);
 
-      const ratingMatch = product.platformPrices.some((p) => p.rating >= filters.rating);
-
-      const platformMatch =
-        filters.platform.length === 0 ||
-        product.platformPrices.some((p) => filters.platform.includes(p.platform));
-
-      return priceMatch && ratingMatch && platformMatch;
-    });
-
-    if (filters.sortBy === "priceLow") {
-      filtered.sort((a, b) => {
-        const aMin = Math.min(...a.platformPrices.map((p) => parseInt(p.price.replace(/[^\d]/g, ""))));
-        const bMin = Math.min(...b.platformPrices.map((p) => parseInt(p.price.replace(/[^\d]/g, ""))));
-        return aMin - bMin;
-      });
-    } else if (filters.sortBy === "priceHigh") {
-      filtered.sort((a, b) => {
-        const aMin = Math.min(...a.platformPrices.map((p) => parseInt(p.price.replace(/[^\d]/g, ""))));
-        const bMin = Math.min(...b.platformPrices.map((p) => parseInt(p.price.replace(/[^\d]/g, ""))));
-        return bMin - aMin;
-      });
-    } else if (filters.sortBy === "ratingHigh") {
-      filtered.sort((a, b) => {
-        const aMax = Math.max(...a.platformPrices.map((p) => p.rating));
-        const bMax = Math.max(...b.platformPrices.map((p) => p.rating));
-        return bMax - aMax;
-      });
-    }
-
-    setFilteredProducts(filtered);
-  };
-
+  if (deals?.length === 0) return null;
   return (
-    <>
-      <Navbar />
-
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-pink-100 via-pink-50 to-white py-20 px-6 text-left">
-        <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-center gap-10">
-          <div className="flex-1">
-            <h1 className="text-4xl md:text-5xl font-extrabold text-[#1b0e0e] mb-4 leading-tight">
-              Find the Best Deals in Pakistan
-            </h1>
-            <p className="text-lg text-[#7a5f5f] mb-6">
-              Compare prices from Daraz, OLX, Temu & more. Powered by AI insights and real reviews.
-            </p>
-            <div className="max-w-md flex gap-2">
-              <SearchBar onSearch={handleSearch} />
-              <button
-                onClick={() => setFiltersVisible(!filtersVisible)}
-                className="bg-pink-600 text-white px-4 py-2 rounded hover:bg-pink-700"
-              >
-                Filter
-              </button>
-            </div>
-          </div>
-
-          <div className="w-full md:w-1/2 flex justify-center items-center">
-            <div className="relative w-[300px] h-[300px] group overflow-hidden">
-              <img
-                src={groceryStatic}
-                alt="Grocery Static"
-                className="absolute top-0 left-0 w-full h-full object-contain group-hover:opacity-0 transition-opacity duration-300"
-              />
-              <img
-                src={groceryGif}
-                alt="Grocery GIF"
-                className="absolute top-0 left-0 w-full h-full object-contain opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {filtersVisible && (
-        <section className="px-6 py-4">
-          <Filters onFilter={applyFilters} />
-        </section>
-      )}
-
-      {/* Flash Deals */}
-      <section className="px-6 py-8 bg-accent">
-        <h2 className="text-2xl font-semibold mb-4 text-pink-800">Flash Deals</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredProducts.map((product) => (
-            <div key={product.id} onClick={() => setSelectedProduct(product)}>
-              <ProductCard product={product} />
-            </div>
+    <section>
+      <h2 className="text-2xl font-bold">Marked down right now</h2>
+      <p className="text-slate-600 mt-1 mb-6">Discounts as shown by the stores themselves.</p>
+      {!deals ? (
+        <Skeletons />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {deals.map((d) => (
+            <a
+              key={d.url}
+              href={d.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-white rounded-xl border border-slate-200 hover:border-primary-300 hover:shadow-md transition overflow-hidden"
+            >
+              <ProductImage src={d.image} className="h-44 p-4 border-b border-slate-100" />
+              <div className="p-4">
+                <h3 className="font-semibold line-clamp-2">{d.title}</h3>
+                <p className="mt-2">
+                  <span className="font-bold">{formatPrice(d.price)}</span>
+                  <s className="ml-2 text-sm text-slate-400">{formatPrice(d.oldPrice!)}</s>
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {d.store}, <span className="font-semibold text-emerald-700">{d.discount}% off</span>
+                </p>
+              </div>
+            </a>
           ))}
         </div>
-      </section>
+      )}
+    </section>
+  );
+}
 
-      <ProductModal product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+function Results({ result }: { result: SearchResult }) {
+  const [selected, setSelected] = useState<Product | null>(null);
+  const [sort, setSort] = useState<Sort>("best");
+  const [store, setStore] = useState("");
+  const [comparedOnly, setComparedOnly] = useState(false);
 
+  const compared = result.products.filter((p) => p.offers.length > 1).length;
+  const down = result.stores.filter((s) => !s.ok).map((s) => s.name);
+
+  const products = useMemo(() => {
+    const list = result.products.filter(
+      (p) => (!store || p.offers.some((o) => o.storeId === store)) && (!comparedOnly || p.offers.length > 1)
+    );
+    if (sort === "low") list.sort((a, b) => a.lowestPrice - b.lowestPrice);
+    if (sort === "high") list.sort((a, b) => b.lowestPrice - a.lowestPrice);
+    if (sort === "saving") list.sort((a, b) => b.saving - a.saving);
+    return list;
+  }, [result, sort, store, comparedOnly]);
+
+  const select = "border border-slate-300 rounded-lg bg-white px-3 py-2 text-sm";
+  return (
+    <section>
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <h2 className="text-2xl font-bold break-words">Results for "{result.query}"</h2>
+          <p className="text-slate-600 mt-1">
+            {result.products.length} products, {compared} found in more than one store
+          </p>
+        </div>
+        {result.products.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
+            {compared > 0 && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={comparedOnly} onChange={(e) => setComparedOnly(e.target.checked)} />
+                In several stores only
+              </label>
+            )}
+            <select aria-label="Store" className={select} value={store} onChange={(e) => setStore(e.target.value)}>
+              <option value="">All stores</option>
+              {result.stores.map((s) => (
+                <option key={s.id} value={s.id}>{s.name} ({s.count})</option>
+              ))}
+            </select>
+            <select aria-label="Sort by" className={select} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+              <option value="best">Best match</option>
+              <option value="low">Price: low to high</option>
+              <option value="high">Price: high to low</option>
+              <option value="saving">Biggest saving</option>
+            </select>
+          </div>
+        )}
+      </div>
+
+      {down.length > 0 && (
+        <p className="mb-6 px-4 py-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-sm">
+          {down.join(" and ")} didn't respond, so these results are incomplete.
+        </p>
+      )}
+
+      {products.length ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {products.map((p) => (
+            <ProductCard key={p.id} product={p} onOpen={() => setSelected(p)} />
+          ))}
+        </div>
+      ) : (
+        <p className="py-12 text-center text-slate-600">Nothing matched. Try fewer words, or check the stores below.</p>
+      )}
+      {selected && <ProductModal product={selected} onClose={() => setSelected(null)} />}
+    </section>
+  );
+}
+
+export default function Home() {
+  const [params, setParams] = useSearchParams();
+  const query = (params.get("q") || "").trim();
+  const [state, setState] = useState<State>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!query) return;
+    const controller = new AbortController();
+    setState({ status: "loading" });
+    searchService
+      .search(query, controller.signal)
+      .then((result) => setState({ status: "done", result }))
+      .catch((e) => {
+        if (!controller.signal.aborted) setState({ status: "error", message: errorMessage(e, "Search failed. Please try again.") });
+      });
+    return () => controller.abort();
+  }, [query, attempt]);
+
+  useEffect(() => {
+    document.title = query ? `${query} prices | ShopSmart` : "ShopSmart | Compare prices in Pakistan";
+  }, [query]);
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Navbar />
+      <header className="bg-white border-b border-slate-200 px-4 sm:px-6">
+        <div className={`max-w-3xl mx-auto text-center ${query ? "py-6" : "py-14 sm:py-20"}`}>
+          {!query && (
+            <>
+              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight">Same product. Which store is cheaper?</h1>
+              <p className="mt-4 mb-8 text-lg text-slate-600">Search once to compare live prices from Shophive and iShopping.</p>
+            </>
+          )}
+          <SearchBar value={query} onSearch={(q) => setParams({ q })} />
+        </div>
+      </header>
+
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-10">
+        {!query ? (
+          <Deals />
+        ) : state.status === "loading" ? (
+          <>
+            <p role="status" className="mb-6 text-slate-600">Checking the stores for "{query}"...</p>
+            <Skeletons />
+          </>
+        ) : state.status === "error" ? (
+          <div role="alert" className="py-12 text-center">
+            <p className="font-semibold">{state.message}</p>
+            <button onClick={() => setAttempt((n) => n + 1)} className="mt-4 px-5 py-2.5 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700">
+              Try again
+            </button>
+          </div>
+        ) : (
+          <Results key={state.result.query} result={state.result} />
+        )}
+
+        {query && (
+          <aside className="mt-12 pt-6 border-t border-slate-200">
+            <h2 className="font-semibold">Check these stores yourself</h2>
+            <p className="text-sm text-slate-600 mt-1">They don't allow automated price checks.</p>
+            <div className="flex flex-wrap gap-3 mt-3">
+              {LINK_OUT.map((s) => (
+                <a
+                  key={s.name}
+                  href={s.url(encodeURIComponent(query))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold hover:bg-slate-50"
+                >
+                  {s.name} <ExternalLink className="h-4 w-4 text-slate-400" aria-hidden />
+                </a>
+              ))}
+            </div>
+          </aside>
+        )}
+      </main>
       <Footer />
-    </>
+    </div>
   );
 }
