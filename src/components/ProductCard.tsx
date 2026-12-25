@@ -1,228 +1,38 @@
-import { type Product } from "../types/Product";
-import { useNavigate } from "react-router-dom";
-import { Store, ShieldCheck, Heart, Plus } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
-import { wishlistService } from "../services/wishlistService";
-import { useState, useEffect } from "react";
+import { formatPrice, type Product } from "../types/Product";
+import ProductImage from "./ProductImage";
 
-function formatRemainingTime(seconds: number) {
-  const clamped = Math.max(0, Math.floor(seconds));
-  const hours = Math.floor(clamped / 3600);
-  const minutes = Math.floor((clamped % 3600) / 60);
-  const secs = clamped % 60;
-  if (hours > 0) {
-    return `${hours}h ${minutes.toString().padStart(2, "0")}m`;
-  }
-  return `${minutes.toString().padStart(2, "0")}m ${secs
-    .toString()
-    .padStart(2, "0")}s`;
-}
+const CONDITION = { new: "", used: "Used", "non-pta": "Non-PTA" };
 
-export default function ProductCard({ product }: { product: Product }) {
-  const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuth();
-  const [showWishlistDropdown, setShowWishlistInput] = useState(false);
-  const [wishlists, setWishlists] = useState<any[]>([]);
-  const [isAdding, setIsAdding] = useState(false);
-
-  useEffect(() => {
-    if (showWishlistDropdown && isAuthenticated) {
-      wishlistService.getUserWishlists().then(setWishlists);
-    }
-  }, [showWishlistDropdown, isAuthenticated]);
-
-  const handleAddToWishlist = async (e: React.MouseEvent, wishlistId: string) => {
-    e.stopPropagation();
-    setIsAdding(true);
-    try {
-      const platformPrice = product.platformPrices?.[0] || { price: "N/A", platform: "Daraz" };
-      await wishlistService.addProduct(wishlistId, {
-        productId: product.id,
-        productName: product.name,
-        price: platformPrice.price,
-        image: product.image,
-        platform: (platformPrice.platform?.toLowerCase() || 'daraz') as any
-      });
-      alert("Added to wishlist!");
-      setShowWishlistInput(false);
-    } catch (error: any) {
-      alert(error.response?.data?.message || "Error adding to wishlist");
-    } finally {
-      setIsAdding(false);
-    }
-  };
-
-  const handleSellerClick = (e: React.MouseEvent, platform: string, sellerName?: string) => {
-    e.stopPropagation();
-    e.preventDefault();
-    const name = sellerName || `${platform} Official Store`;
-    navigate(`/seller/${platform}/${encodeURIComponent(name)}`);
-  };
-
-  const prices = product.platformPrices.map((p) => {
-    const numeric = parseInt(p.price.replace(/[^\d]/g, ""));
-    return { ...p, numeric };
-  });
-  const lowestPrice = Math.min(...prices.map((p) => p.numeric));
-  const bestDeal = prices.find((p) => p.numeric === lowestPrice);
-  
-  const isPromoted = user?.promotedProducts?.includes(product.id);
-
+export default function ProductCard({ product, onOpen }: { product: Product; onOpen: () => void }) {
+  const compared = product.offers.length > 1;
   return (
-    <div className="group cursor-pointer bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden border border-slate-200">
-      <div className="relative bg-slate-50 p-6 flex items-center justify-center h-48">
-        <img
-          src={product.image}
-          alt={product.name}
-          className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
-        />
-        {isPromoted && (
-          <span className="absolute top-11 left-3 bg-slate-900 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm z-10">
-            Promoted
-          </span>
+    <button
+      onClick={onOpen}
+      className="flex flex-col text-left bg-white rounded-xl border border-slate-200 hover:border-primary-300 hover:shadow-md transition overflow-hidden focus:outline-none focus:ring-2 focus:ring-primary-500"
+    >
+      <ProductImage src={product.image} className="h-44 w-full p-4 border-b border-slate-100" />
+      <div className="p-4 flex flex-col flex-1 w-full">
+        <h3 className="font-semibold text-slate-900 line-clamp-2">{product.title}</h3>
+        {CONDITION[product.condition] && (
+          <p className="mt-1 text-xs font-semibold text-amber-800">{CONDITION[product.condition]}</p>
         )}
-        {bestDeal && (
-          <span className="absolute top-3 left-3 bg-primary-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm z-10">
-            Best Deal
-          </span>
-        )}
-
-        {/* Wishlist Button */}
-        {isAuthenticated && (
-          <div className="absolute top-3 right-3 flex flex-col items-end z-20">
-            <button 
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowWishlistInput(!showWishlistDropdown);
-              }}
-              className={`p-2 rounded-full shadow-sm transition-all ${
-                showWishlistDropdown ? 'bg-primary-600 text-white' : 'bg-white text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              <Heart className={`w-5 h-5 ${showWishlistDropdown ? 'fill-current' : ''}`} />
-            </button>
-            
-            {showWishlistDropdown && (
-              <div className="mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-200 py-2 animate-in fade-in zoom-in-95 duration-200">
-                <p className="px-4 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Add to List</p>
-                {(wishlists || []).map(w => (
-                  <button
-                    key={w._id}
-                    disabled={isAdding}
-                    onClick={(e) => handleAddToWishlist(e, w._id)}
-                    className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center justify-between group"
-                  >
-                    <span className="truncate">{w.name}</span>
-                    <Plus className="w-3 h-3 opacity-0 group-hover:opacity-100" />
-                  </button>
-                ))}
-                {(wishlists || []).length === 0 && (
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); navigate('/wishlist'); }}
-                    className="w-full px-4 py-2 text-left text-xs text-primary-700 font-bold hover:bg-slate-50"
-                  >
-                    + Create a Wishlist
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+        <ul className="mt-3 space-y-1.5 flex-1">
+          {product.offers.map((o, i) => (
+            <li key={o.url} className="flex items-baseline justify-between gap-2">
+              <span className="text-sm text-slate-600">{o.store}</span>
+              <span className={`text-right ${i === 0 ? "font-bold text-slate-900" : "text-slate-500"}`}>
+                {o.oldPrice && <s className="mr-2 text-xs font-normal text-slate-500 whitespace-nowrap">{formatPrice(o.oldPrice)}</s>}
+                <span className="whitespace-nowrap">{formatPrice(o.price)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {compared && product.saving > 0 && (
+          <p className="mt-3 text-sm font-semibold text-emerald-700">
+            {formatPrice(product.saving)} cheaper at {product.offers[0].store}
+          </p>
         )}
       </div>
-      
-      <div className="p-5">
-        <h3 className="text-lg font-bold text-slate-900 mb-2 line-clamp-2 min-h-[3.5rem]">
-          {product.name}
-        </h3>
-        <div className="flex flex-wrap gap-2 mb-3">
-          {product.badge === "FLASH_DEAL" && (
-            <span className="text-xs font-semibold bg-red-500 text-white px-2 py-1 rounded-full">
-              Flash Deal
-            </span>
-          )}
-          {product.badge === "BEST_VALUE" && (
-            <span className="text-xs font-semibold bg-emerald-500 text-white px-2 py-1 rounded-full">
-              Best Value
-            </span>
-          )}
-          {product.badge === "LIMITED_TIME" && (
-            <span className="text-xs font-semibold bg-orange-500 text-white px-2 py-1 rounded-full">
-              Limited Time
-            </span>
-          )}
-          {product.badge === "PERSONALIZED" && (
-            <span className="text-xs font-semibold bg-indigo-500 text-white px-2 py-1 rounded-full">
-              Recommended for you
-            </span>
-          )}
-        </div>
-        
-        <div className="space-y-2">
-          {product.platformPrices.map((p) => {
-            const numeric = parseInt(p.price.replace(/[^\d]/g, ""));
-            const isBestDeal = numeric === lowestPrice;
-            return (
-              <div
-                key={p.platform}
-                className={`flex flex-col p-2 rounded-lg border ${
-                  isBestDeal ? "bg-primary-50 border-primary-200" : "bg-slate-50 border-slate-200"
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <div className="flex items-center space-x-2">
-                    <span
-                      className={`text-xs font-semibold px-2 py-1 rounded ${
-                        p.platform === "Daraz"
-                          ? "bg-blue-100 text-blue-700"
-                          : p.platform === "Telemart"
-                          ? "bg-purple-100 text-purple-700"
-                          : "bg-slate-200 text-slate-700"
-                      }`}
-                    >
-                      {p.platform}
-                    </span>
-                    {p.rating && (
-                      <span className="text-xs text-slate-600 flex items-center">
-                        {p.rating}
-                      </span>
-                    )}
-                  </div>
-                  <span
-                    className={`font-bold ${
-                      isBestDeal ? "text-primary-700 text-lg" : "text-slate-700"
-                    }`}
-                  >
-                    {p.price}
-                  </span>
-                </div>
-                
-                {/* Seller Info */}
-                <div className="mt-1 flex items-center gap-1">
-                  <span className="text-[10px] text-slate-500">Sold by:</span>
-                  <button 
-                    onClick={(e) => handleSellerClick(e, p.platform, p.sellerName)}
-                    className="flex items-center gap-1 text-[10px] font-medium text-primary-700 hover:underline transition-colors"
-                  >
-                    <Store size={10} />
-                    {p.sellerName || "Official Store"}
-                    <ShieldCheck size={10} className="text-green-500" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {product.remainingTime !== undefined && product.remainingTime > 0 && (
-          <div className="mt-3 flex items-center justify-between">
-            <span className="text-xs font-semibold text-red-600 bg-red-50 px-2 py-1 rounded-full">
-              Limited offer
-            </span>
-            <span className="text-xs font-mono text-gray-700">
-              {formatRemainingTime(product.remainingTime)}
-            </span>
-          </div>
-        )}
-      </div>
-    </div>
+    </button>
   );
 }
