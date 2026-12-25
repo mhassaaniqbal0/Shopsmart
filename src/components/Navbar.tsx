@@ -10,6 +10,7 @@ import toast from "react-hot-toast";
 
 const LINKS = [
   { to: "/", label: "Compare" },
+  { to: "/wholesale", label: "Wholesale" },
   { to: "/wishlist", label: "Wishlist" },
   { to: "/voice-of-customer", label: "Community" },
 ];
@@ -158,7 +159,7 @@ export default function Navbar() {
                     </div>
                   )}
                 </div>
-                <span className="hidden sm:block max-w-40 truncate px-2 text-sm text-ink-2">{userName}</span>
+                <Link to="/account" className="hidden sm:block max-w-40 truncate px-2 text-sm text-ink-2 hover:text-ink">{userName}</Link>
                 <button onClick={handleLogout} className="btn-quiet h-9">Log out</button>
               </>
             ) : (
@@ -189,9 +190,9 @@ export default function Navbar() {
                 {l.label}
               </NavLink>
             ))}
-            {!isAuthenticated && (
-              <Link to="/register" className="sm:hidden flex items-center h-11 text-ink-2">Create account</Link>
-            )}
+            <Link to={isAuthenticated ? "/account" : "/register"} onClick={() => setMenuOpen(false)} className="sm:hidden flex items-center h-11 text-ink-2">
+              {isAuthenticated ? "Account" : "Create account"}
+            </Link>
           </div>
         )}
       </div>

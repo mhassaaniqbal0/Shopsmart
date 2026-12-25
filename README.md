@@ -5,6 +5,7 @@ Search once and compare live prices for the same product across Pakistani online
 - Matches the same product across Shophive and iShopping and shows how much you save
 - Links to the same search on Daraz, Telemart and OLX, which don't allow automated price checks
 - Price history recorded from real searches
+- Wholesale page with saved bulk listings and links to live supplier searches
 - Shareable wishlists, community posts and live notifications
 - Voice search in supported browsers
 

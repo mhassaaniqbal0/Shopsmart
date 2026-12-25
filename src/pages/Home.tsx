@@ -89,19 +89,23 @@ function Results({ result }: { result: SearchResult }) {
   const [store, setStore] = useState("");
   const [comparedOnly, setComparedOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE);
+  const [min, setMin] = useState("");
+  const [max, setMax] = useState("");
 
   const compared = result.products.filter((p) => p.offers.length > 1).length;
   const down = result.stores.filter((s) => !s.ok).map((s) => s.name);
 
   const products = useMemo(() => {
     const list = result.products.filter(
-      (p) => (!store || p.offers.some((o) => o.storeId === store)) && (!comparedOnly || p.offers.length > 1)
+      (p) => (!store || p.offers.some((o) => o.storeId === store)) && (!comparedOnly || p.offers.length > 1) &&
+        (!min || p.lowestPrice >= Number(min)) &&
+        (!max || p.lowestPrice <= Number(max))
     );
     if (sort === "low") list.sort((a, b) => a.lowestPrice - b.lowestPrice);
     if (sort === "high") list.sort((a, b) => b.lowestPrice - a.lowestPrice);
     if (sort === "saving") list.sort((a, b) => b.saving - a.saving);
     return list;
-  }, [result, sort, store, comparedOnly]);
+  }, [result, sort, store, comparedOnly, min, max]);
 
   const select = "h-10 px-3 border border-line rounded-lg bg-white text-sm";
   return (
@@ -121,6 +125,8 @@ function Results({ result }: { result: SearchResult }) {
                 In both stores only
               </label>
             )}
+            <input type="number" min="0" inputMode="numeric" aria-label="Lowest price in rupees" placeholder="Min Rs." value={min} onChange={(e) => setMin(e.target.value)} className={`${select} w-28`} />
+            <input type="number" min="0" inputMode="numeric" aria-label="Highest price in rupees" placeholder="Max Rs." value={max} onChange={(e) => setMax(e.target.value)} className={`${select} w-28`} />
             <select aria-label="Store" className={select} value={store} onChange={(e) => setStore(e.target.value)}>
               <option value="">All stores</option>
               {result.stores.map((s) => (
@@ -157,7 +163,7 @@ function Results({ result }: { result: SearchResult }) {
           )}
         </>
       ) : (
-        <p className="py-12 text-center text-ink-2">Nothing matched. Try fewer words, or check the stores below.</p>
+        <p className="py-12 text-center text-ink-2">{result.products.length ? "No products fit these filters." : "Nothing matched. Try fewer words, or check the stores below."}</p>
       )}
       {selected && <ProductModal product={selected} onClose={() => setSelected(null)} />}
     </section>

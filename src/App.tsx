@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 import Home from "./pages/Home";
 
 const Login = lazy(() => import("./pages/Login"));
@@ -8,6 +8,8 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const VoiceOfCustomer = lazy(() => import("./pages/VoiceOfCustomer"));
 const WishlistPage = lazy(() => import("./pages/Wishlist"));
+const Wholesale = lazy(() => import("./pages/Wholesale"));
+const Account = lazy(() => import("./pages/Account"));
 const SharedWishlist = lazy(() => import("./pages/SharedWishlist"));
 
 function NotFound() {
@@ -29,6 +31,9 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/voice-of-customer" element={<VoiceOfCustomer />} />
+        <Route path="/wholesale" element={<Wholesale />} />
+        <Route path="/account" element={<Account />} />
+        <Route path="/dashboard" element={<Navigate to="/account" replace />} />
         <Route path="/wishlist" element={<WishlistPage />} />
         <Route path="/wishlist/shared/:token" element={<SharedWishlist />} />
         <Route path="*" element={<NotFound />} />
