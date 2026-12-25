@@ -1,16 +1,16 @@
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { API_URL } from "../lib/api";
 import { Heart, Bell, MessageSquare, ThumbsUp, Check } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { notificationService, type Notification } from "../services/notificationService";
 import { io } from "socket.io-client";
 import toast from "react-hot-toast";
-import { jwtDecode } from "jwt-decode";
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, token, isAuthenticated, logout } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -33,71 +33,16 @@ export default function Navbar() {
 
     fetchNotifications();
 
-    const token = localStorage.getItem("token");
-    let socketRoomUserId: string | undefined =
-      user?._id || user?.id || undefined;
-
-    if (!socketRoomUserId && token) {
-      try {
-        const decoded = jwtDecode<{ id?: string; _id?: string }>(token);
-        socketRoomUserId = decoded?.id || decoded?._id;
-      } catch {
-        socketRoomUserId = undefined;
-      }
-    }
-
-    // Socket setup
-    const socket = io("http://localhost:5000", {
-      transports: ['polling', 'websocket'],
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000,
-    });
-
-    socket.on("connect", () => {
-      console.log("✅ Connected to notification socket:", socket.id);
-      if (socketRoomUserId) {
-        socket.emit("join", socketRoomUserId);
-      } else {
-        console.warn("❌ Cannot join notification room: missing user id");
-      }
-    });
-
-    socket.on("connect_error", (err) => {
-      console.error("❌ Socket connection error:", err.message);
-      // If websocket fails, it will automatically try polling due to transports order
-    });
-
-    socket.on("newNotification", (incoming) => {
-      console.log("New notification received via socket:", incoming);
+    const socket = io(API_URL, { auth: { token }, reconnectionAttempts: 5 });
+    socket.on("newNotification", (n: { type: string; senderName: string }) => {
       fetchNotifications();
-
-      const verb = incoming?.type === "like" ? "liked" : "commented on";
-      const realtimeSenderLabel =
-        incoming?.senderName ||
-        incoming?.senderEmail ||
-        "Someone";
-
-      toast.success(`${realtimeSenderLabel} ${verb} your post`, {
-        icon: incoming?.type === "like" ? "👍" : "💬",
-        duration: 4000,
-        position: "top-right",
-      });
-
-      if (Notification.permission === "granted") {
-        new window.Notification("ShopSmart Notification", {
-          body: `${realtimeSenderLabel} ${verb} your post`,
-        });
-      }
+      toast(`${n.senderName} ${n.type === "like" ? "liked" : "replied to"} your post`);
     });
-
-    if (Notification.permission === "default") {
-      Notification.requestPermission();
-    }
 
     return () => {
       socket.disconnect();
     };
-  }, [isAuthenticated, user?._id, user?.id]);
+  }, [isAuthenticated, token]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -135,7 +80,7 @@ export default function Navbar() {
     navigate("/login");
   };
 
-  const userName = user?.name || user?.email || user?.username || "User";
+  const userName = user?.name || "User";
 
   return (
     <nav className="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-40">
@@ -151,11 +96,8 @@ export default function Navbar() {
           <div className="flex items-center space-x-8">
             <div className="hidden md:flex items-center space-x-6">
               <Link to="/" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">Home</Link>
-              <Link to="/wholesale" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
-                Wholesale Market
-              </Link>
               <Link to="/voice-of-customer" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
-                Voice of Customer
+                Community
               </Link>
               <Link to="/wishlist" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors flex items-center space-x-1">
                 <Heart className="w-4 h-4" />
@@ -170,6 +112,7 @@ export default function Navbar() {
                   <div className="relative" ref={dropdownRef}>
                     <button
                       onClick={() => setShowNotifications(!showNotifications)}
+                      aria-label="Notifications"
                       className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-all relative"
                     >
                       <Bell className="w-6 h-6" />
@@ -181,7 +124,7 @@ export default function Navbar() {
                     </button>
 
                     {showNotifications && (
-                      <div className="absolute right-0 mt-3 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50">
+                      <div className="absolute right-0 mt-3 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-50">
                         <div className="p-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
                           <h3 className="font-bold text-gray-800">Notifications</h3>
                           {unreadCount > 0 && (
@@ -211,9 +154,7 @@ export default function Navbar() {
                                     const senderLabel =
                                       fullName ||
                                       notification.sender?.name ||
-                                      notification.sender?.email ||
-                                      notification.sender?.username ||
-                                      "Someone";
+                                                                      "Someone";
 
                                     return (
                                   <p className="text-sm text-gray-800">
@@ -251,16 +192,8 @@ export default function Navbar() {
                     )}
                   </div>
 
-                  <div className="hidden md:flex flex-col items-end mr-2">
-                    <span className="text-xs font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
-                      🪙 {user?.coins || 0} Coins
-                    </span>
-                    <span className="text-xs font-bold text-indigo-600 bg-indigo-100 px-2 py-0.5 rounded-full mt-1">
-                      💎 {user?.loyaltyPoints || 0} Points
-                    </span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-8 h-8 bg-gradient-to-br from-primary-600 to-secondary-600 rounded-full flex items-center justify-center">
+                  <div className="hidden sm:flex items-center space-x-2">
+                    <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center">
                       <span className="text-white font-semibold text-sm">
                         {userName.charAt(0).toUpperCase()}
                       </span>
@@ -271,7 +204,7 @@ export default function Navbar() {
                   </div>
                   <button
                     onClick={handleLogout}
-                    className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-red-500 to-red-600 rounded-lg hover:from-red-600 hover:to-red-700 transition-all shadow-md hover:shadow-lg"
+                    className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
                   >
                     Logout
                   </button>
@@ -286,7 +219,7 @@ export default function Navbar() {
                   </Link>
                   <Link
                     to="/register"
-                    className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-primary-600 to-secondary-600 rounded-lg hover:from-primary-700 hover:to-secondary-700 transition-all shadow-md hover:shadow-lg"
+                    className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
                   >
                     Register
                   </Link>
@@ -294,6 +227,11 @@ export default function Navbar() {
               )}
             </div>
           </div>
+        </div>
+        <div className="md:hidden flex gap-6 pb-3 text-sm font-semibold text-slate-600">
+          <Link to="/">Home</Link>
+          <Link to="/voice-of-customer">Community</Link>
+          <Link to="/wishlist">Wishlist</Link>
         </div>
       </div>
     </nav>

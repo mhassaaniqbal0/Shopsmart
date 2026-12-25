@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import toast from 'react-hot-toast';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { wishlistService, type Wishlist, type WishlistItem } from '../services/wishlistService';
+import { errorMessage } from '../lib/api';
+import { wishlistService, type Wishlist } from '../services/wishlistService';
 import { 
   Heart, 
   Plus, 
@@ -38,7 +41,6 @@ const WishlistPage: React.FC = () => {
   const fetchWishlists = async () => {
     try {
       const data = await wishlistService.getUserWishlists();
-      console.log("Fetched wishlists:", data);
       const safeData = Array.isArray(data) ? data : [];
       setWishlists(safeData);
       
@@ -51,7 +53,7 @@ const WishlistPage: React.FC = () => {
         }
       }
     } catch (error) {
-      console.error('Error fetching wishlists:', error);
+      toast.error(errorMessage(error, "Couldn't load your wishlists."));
     } finally {
       setLoading(false);
     }
@@ -66,7 +68,7 @@ const WishlistPage: React.FC = () => {
       setShowCreateModal(false);
       setNewWishlist({ name: '', description: '', isPublic: false });
     } catch (error) {
-      alert('Error creating wishlist');
+      toast.error(errorMessage(error, "Couldn't create the wishlist."));
     }
   };
 
@@ -80,7 +82,7 @@ const WishlistPage: React.FC = () => {
         setActiveWishlist(updated.length > 0 ? updated[0] : null);
       }
     } catch (error) {
-      alert('Error deleting wishlist');
+      toast.error(errorMessage(error, "Couldn't delete the wishlist."));
     }
   };
 
@@ -92,7 +94,7 @@ const WishlistPage: React.FC = () => {
         setActiveWishlist(updated);
       }
     } catch (error) {
-      alert('Error removing product');
+      toast.error(errorMessage(error, "Couldn't remove the product."));
     }
   };
 
@@ -125,9 +127,7 @@ const WishlistPage: React.FC = () => {
             <Heart className="w-16 h-16 text-primary-500 mx-auto mb-6 opacity-20" />
             <h2 className="text-2xl font-bold text-gray-900 mb-4">Please Login</h2>
             <p className="text-gray-600 mb-8">Login to your ShopSmart account to start creating and managing your wishlists.</p>
-            <a href="/login" className="block w-full py-3 bg-primary-600 hover:bg-primary-700 transition-colors text-white rounded-xl font-bold shadow-sm">
-              Log In Now
-            </a>
+            <Link to="/login" className="block w-full py-3 bg-primary-600 hover:bg-primary-700 transition-colors text-white rounded-xl font-bold shadow-sm">Log In Now</Link>
           </div>
         </main>
         <Footer />
@@ -240,7 +240,7 @@ const WishlistPage: React.FC = () => {
                     <div key={p.productId} className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 group hover:shadow-md transition-shadow relative">
                       <button 
                         onClick={() => handleRemoveProduct(activeWishlist._id, p.productId)}
-                        className="absolute top-4 right-4 p-2 bg-rose-50 text-rose-700 border border-rose-100 rounded-xl opacity-0 group-hover:opacity-100 hover:bg-rose-100 transition-colors z-10"
+                        className="absolute top-4 right-4 p-2 bg-rose-50 text-rose-700 border border-rose-100 rounded-xl hover:bg-rose-100 transition-colors z-10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -248,9 +248,7 @@ const WishlistPage: React.FC = () => {
                       <div className="aspect-square bg-slate-50 rounded-2xl border border-slate-200 mb-4 overflow-hidden p-4 relative">
                         <img src={p.image} alt={p.productName} className="w-full h-full object-contain" />
                         <div className="absolute bottom-3 right-3">
-                          <span className={`px-3 py-1 rounded-lg text-[10px] font-bold text-white uppercase shadow-sm ${
-                            p.platform === 'daraz' ? 'bg-amber-600' : 'bg-primary-600'
-                          }`}>
+                          <span className={`px-3 py-1 rounded-lg text-[10px] font-bold text-white uppercase shadow-sm bg-primary-600`}>
                             {p.platform}
                           </span>
                         </div>
@@ -260,7 +258,10 @@ const WishlistPage: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <span className="text-xl font-black text-primary-600">{p.price}</span>
                         <a 
-                          href="#" 
+                          href={p.productId}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Open ${p.productName} at ${p.platform}`}
                           className="p-3 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition-colors"
                         >
                           <ShoppingBag className="w-5 h-5" />
@@ -273,10 +274,8 @@ const WishlistPage: React.FC = () => {
                     <div className="col-span-full py-20 text-center bg-white rounded-2xl border border-dashed border-slate-300">
                       <ShoppingBag className="w-16 h-16 text-gray-200 mx-auto mb-4" />
                       <h3 className="text-xl font-bold text-gray-400">Your wishlist is empty</h3>
-                      <p className="text-gray-400">Add products from Daraz or Alibaba to save them here!</p>
-                      <a href="/" className="inline-block mt-6 px-8 py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-colors shadow-sm">
-                        Browse Products
-                      </a>
+                      <p className="text-gray-400">Search for a product, open it, and save it here.</p>
+                      <Link to="/" className="inline-block mt-6 px-8 py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-colors shadow-sm">Search products</Link>
                     </div>
                   )}
                 </div>

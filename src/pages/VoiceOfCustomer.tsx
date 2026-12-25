@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { API_URL, errorMessage } from '../lib/api';
 import { vocService, type Comment as BaseComment } from '../services/vocService';
 import { 
   MessageSquare, 
@@ -11,7 +13,6 @@ import {
   HelpCircle, 
   Heart,
   Share2,
-  MoreVertical,
   X,
   CheckCircle2,
   User
@@ -23,7 +24,7 @@ interface Comment extends BaseComment {
 }
 
 const VoiceOfCustomer: React.FC = () => {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [replyText, setReplyText] = useState<{ [key: string]: string }>({});
@@ -33,9 +34,6 @@ const VoiceOfCustomer: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Backend URL for media
-  const BACKEND_URL = 'http://localhost:5000';
 
   useEffect(() => {
     const fetchComments = async () => {
@@ -53,16 +51,16 @@ const VoiceOfCustomer: React.FC = () => {
         const formattedComments: Comment[] = data.map((c: BaseComment) => ({
           ...c,
           hasLiked: c.likedBy?.includes(user?._id || '') || false,
-          timestamp: c.createdAt ? new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' ago' : 'Unknown time',
+          timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '',
           replies: Array.isArray(c.replies) ? c.replies : [],
           media: (c.media || []).map((m) => ({
             ...m,
-            url: m.url ? (m.url.startsWith('http') ? m.url : `${BACKEND_URL}${m.url}`) : ''
+            url: m.url ? (m.url.startsWith('http') ? m.url : `${API_URL}${m.url}`) : ''
           }))
         }));
         setComments(formattedComments);
       } catch (error) {
-        console.error('Error loading comments:', error);
+        toast.error(errorMessage(error, "Couldn't load the discussions."));
         setComments([]);
       } finally {
         setLoading(false);
@@ -75,14 +73,11 @@ const VoiceOfCustomer: React.FC = () => {
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim()) return;
+    if (!isAuthenticated) return void toast.error('Please log in to post.');
 
     try {
       const formData = new FormData();
       formData.append('text', newComment);
-      const fullName = (user?.firstName && user?.lastName) 
-        ? `${user.firstName} ${user.lastName}` 
-        : (user?.name || user?.username || user?.email || 'Guest User');
-      formData.append('userName', fullName);
       uploadedFiles.forEach(file => {
         formData.append('media', file);
       });
@@ -91,9 +86,9 @@ const VoiceOfCustomer: React.FC = () => {
       
       const formattedNewComment: Comment = {
         ...savedComment,
-        media: (savedComment.media || []).map((m: any) => ({
+        media: (savedComment.media || []).map((m) => ({
           ...m,
-          url: m.url.startsWith('http') ? m.url : `${BACKEND_URL}${m.url}`
+          url: m.url.startsWith('http') ? m.url : `${API_URL}${m.url}`
         })),
         hasLiked: false,
         timestamp: 'Just now',
@@ -104,19 +99,17 @@ const VoiceOfCustomer: React.FC = () => {
       setNewComment('');
       setUploadedFiles([]);
     } catch (error) {
-      console.error('Error posting comment:', error);
+      toast.error(errorMessage(error, "Couldn't post your comment."));
     }
   };
 
   const handleAddReply = async (commentId: string) => {
     const text = replyText[commentId];
     if (!text?.trim()) return;
+    if (!isAuthenticated) return void toast.error('Please log in to reply.');
 
     try {
-      const fullName = (user?.firstName && user?.lastName) 
-        ? `${user.firstName} ${user.lastName}` 
-        : (user?.name || user?.username || user?.email || 'Guest User');
-      const updatedComment = await vocService.addReply(commentId, text, fullName);
+      const updatedComment = await vocService.addReply(commentId, text);
       
       setComments((prevComments) => prevComments.map(c => c._id === commentId ? {
         ...c,
@@ -125,25 +118,25 @@ const VoiceOfCustomer: React.FC = () => {
 
       setReplyText({ ...replyText, [commentId]: '' });
       setShowReplyInput({ ...showReplyInput, [commentId]: false });
-    } catch (error: any) {
-      console.error('Error adding reply:', error);
-      alert(`Failed to add reply: ${error.response?.data?.message || error.message}`);
+    } catch (error) {
+      toast.error(errorMessage(error, "Couldn't post your reply."));
     }
   };
 
   const handleShare = async (commentId: string) => {
+    if (!isAuthenticated) return void toast.error('Please log in to share.');
     try {
+      await navigator.clipboard.writeText(`${window.location.origin}/voice-of-customer`);
       const { shareCount } = await vocService.shareComment(commentId);
       setComments(comments.map(c => c._id === commentId ? { ...c, shareCount } : c));
-      
-      // Basic share feedback (could use a toast)
-      alert("Comment shared successfully!");
+      toast.success('Link copied');
     } catch (error) {
-      console.error('Error sharing comment:', error);
+      toast.error(errorMessage(error, "Couldn't share this."));
     }
   };
 
   const toggleLike = async (id: string) => {
+    if (!isAuthenticated) return void toast.error('Please log in to like posts.');
     try {
       const res = await vocService.toggleLike(id);
       setComments(comments.map(c => {
@@ -157,13 +150,14 @@ const VoiceOfCustomer: React.FC = () => {
         return c;
       }));
     } catch (error) {
-      console.error('Error toggling like:', error);
+      toast.error(errorMessage(error, "Couldn't save your like."));
     }
   };
 
   const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!feedback.subject.trim() || !feedback.message.trim()) return;
+    if (!isAuthenticated) return void toast.error('Please log in to send feedback.');
 
     try {
       await vocService.submitFeedback(feedback);
@@ -173,14 +167,14 @@ const VoiceOfCustomer: React.FC = () => {
         setFeedback({ subject: '', message: '', type: 'Feedback' });
       }, 3000);
     } catch (error) {
-      console.error('Error submitting feedback:', error);
-      alert("Failed to submit feedback. Please check if backend is running.");
+      toast.error(errorMessage(error, "Couldn't send your feedback."));
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      setUploadedFiles([...uploadedFiles, ...Array.from(e.target.files)]);
+      setUploadedFiles([...uploadedFiles, ...Array.from(e.target.files)].slice(0, 4));
+      e.target.value = '';
     }
   };
 
@@ -194,7 +188,7 @@ const VoiceOfCustomer: React.FC = () => {
       
       <main className="flex-grow max-w-7xl mx-auto px-4 py-12 w-full">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-extrabold text-slate-900 mb-4">Voice of Customer</h1>
+          <h1 className="text-4xl font-extrabold text-slate-900 mb-4">Community and feedback</h1>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
             Your feedback drives our innovation. Share your thoughts, report issues, or suggest new features to help us make ShopSmart better for everyone.
           </p>
@@ -249,7 +243,7 @@ const VoiceOfCustomer: React.FC = () => {
                             ref={fileInputRef}
                             onChange={handleFileChange}
                             multiple
-                            accept="image/*,video/*"
+                            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
                             className="hidden"
                           />
                         </div>
@@ -273,6 +267,8 @@ const VoiceOfCustomer: React.FC = () => {
                                 className="w-full h-full object-cover"
                               />
                               <button
+                                type="button"
+                                aria-label="Remove file"
                                 onClick={() => removeFile(idx)}
                                 className="absolute top-1 right-1 bg-black/50 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                               >
@@ -385,9 +381,6 @@ const VoiceOfCustomer: React.FC = () => {
                             </div>
                           )}
                         </div>
-                          <button className="text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <MoreVertical className="w-5 h-5" />
-                          </button>
                         </div>
                       </div>
                     ))
@@ -468,14 +461,6 @@ const VoiceOfCustomer: React.FC = () => {
               </div>
             </div>
 
-            {/* Quick Support Card */}
-            <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-sm border border-slate-800">
-              <h3 className="text-xl font-bold mb-4">Need Instant Help?</h3>
-              <p className="text-slate-300 text-sm mb-6">Our support team is available 24/7 to help you with any queries.</p>
-              <button className="w-full py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-slate-100 transition-colors">
-                Chat with Support
-              </button>
-            </div>
           </div>
         </div>
       </main>
