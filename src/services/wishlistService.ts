@@ -1,15 +1,13 @@
-import axios from 'axios';
-
-const API_BASE = 'http://localhost:5000/api/wishlist';
+import { api } from "../lib/api";
 
 export type WishlistItem = {
-  productId: string;
+  productId: string; // the listing URL
   productName: string;
   price: string;
   image: string;
-  platform: 'daraz' | 'alibaba';
+  platform: string;
   addedAt: string;
-}
+};
 
 export type Wishlist = {
   _id: string;
@@ -19,84 +17,20 @@ export type Wishlist = {
   shareToken?: string;
   products: WishlistItem[];
   createdAt: string;
-  user?: {
-    firstName: string;
-    lastName: string;
-  };
-}
+  user?: { name?: string; firstName?: string; lastName?: string };
+};
 
 export const wishlistService = {
-  getUserWishlists: async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const res = await axios.get(API_BASE, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      return res.data;
-    } catch (error) {
-      console.error('Error fetching wishlists:', error);
-      return [];
-    }
-  },
-
-  createWishlist: async (data: { name: string; description?: string; isPublic: boolean }) => {
-    try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post(API_BASE, data, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      return res.data;
-    } catch (error) {
-      console.error('Error creating wishlist:', error);
-      throw error;
-    }
-  },
-
+  getUserWishlists: async () => (await api.get<Wishlist[]>("/wishlist")).data,
+  createWishlist: async (data: { name: string; description?: string; isPublic: boolean }) =>
+    (await api.post<Wishlist>("/wishlist", data)).data,
   deleteWishlist: async (id: string) => {
-    try {
-      const token = localStorage.getItem('token');
-      await axios.delete(`${API_BASE}/${id}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-    } catch (error) {
-      console.error('Error deleting wishlist:', error);
-      throw error;
-    }
+    await api.delete(`/wishlist/${id}`);
   },
-
-  addProduct: async (wishlistId: string, product: Omit<WishlistItem, 'addedAt'>) => {
-    try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post(`${API_BASE}/${wishlistId}/products`, product, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      return res.data;
-    } catch (error) {
-      console.error('Error adding to wishlist:', error);
-      throw error;
-    }
-  },
-
-  removeProduct: async (wishlistId: string, productId: string) => {
-    try {
-      const token = localStorage.getItem('token');
-      const res = await axios.delete(`${API_BASE}/${wishlistId}/products/${productId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      return res.data;
-    } catch (error) {
-      console.error('Error removing from wishlist:', error);
-      throw error;
-    }
-  },
-
-  getSharedWishlist: async (token: string) => {
-    try {
-      const res = await axios.get(`${API_BASE}/shared/${token}`);
-      return res.data;
-    } catch (error) {
-      console.error('Error fetching shared wishlist:', error);
-      throw error;
-    }
-  }
+  addProduct: async (wishlistId: string, product: Omit<WishlistItem, "addedAt">) =>
+    (await api.post<Wishlist>(`/wishlist/${wishlistId}/products`, product)).data,
+  removeProduct: async (wishlistId: string, productId: string) =>
+    (await api.delete<Wishlist>(`/wishlist/${wishlistId}/products`, { params: { productId } })).data,
+  getSharedWishlist: async (token: string) =>
+    (await api.get<Wishlist>(`/wishlist/shared/${encodeURIComponent(token)}`)).data,
 };

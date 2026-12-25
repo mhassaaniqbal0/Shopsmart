@@ -1,25 +1,10 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import axios from "axios";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 export interface User {
-  _id?: string;
-  id?: string;
-  name?: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  username?: string;
-  coins?: number;
-  loyaltyPoints?: number;
-  purchaseCount?: number;
-  promotedProducts?: string[];
-  role?: string;
-}
-
-interface AuthResponse {
-  success: boolean;
-  message: string;
-  user: User;
+  _id: string;
+  name: string;
+  email: string;
+  role: string;
 }
 
 interface AuthContextType {
@@ -28,158 +13,53 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (token: string, user: User) => void;
   logout: () => void;
-  updateUser: (user: User) => void;
-  recordPurchase: () => Promise<void>;
-  promoteProduct: (cost: number, productId: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 };
 
-interface AuthProviderProps {
-  children: ReactNode;
+function readSession(): { token: string; user: User } | null {
+  try {
+    const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    return token && user?._id ? { token, user } : null;
+  } catch {
+    return null;
+  }
 }
 
-export const AuthProvider = ({ children }: AuthProviderProps) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  // Read before the first render, so signed-in users never see a flash of "Please log in".
+  const [session, setSession] = useState(readSession);
 
-  // Initialize from localStorage on mount
-  useEffect(() => {
-    const storedToken = localStorage.getItem("token");
-    const storedUser = localStorage.getItem("user");
-
-    if (storedToken) {
-      setToken(storedToken);
-    }
-
-    if (storedUser) {
-      try {
-        const parsedUser = JSON.parse(storedUser);
-        // Ensure default values for new fields
-        if (parsedUser.coins === undefined) parsedUser.coins = 0;
-        if (parsedUser.loyaltyPoints === undefined) parsedUser.loyaltyPoints = 0;
-        if (parsedUser.purchaseCount === undefined) parsedUser.purchaseCount = 0;
-        setUser(parsedUser);
-      } catch (error) {
-        console.error("Error parsing user data:", error);
-        localStorage.removeItem("user");
-      }
-    }
-
-    // Add axios interceptor to handle 401 errors globally
-    const interceptor = axios.interceptors.response.use(
-      (response) => response,
-      (error) => {
-        if (error.response && error.response.status === 401) {
-          console.warn("Unauthorized request detected (401). Logging out...");
-          logout();
-          window.location.href = "/login";
-        }
-        return Promise.reject(error);
-      }
-    );
-
-    return () => {
-      axios.interceptors.response.eject(interceptor);
-    };
+  const login = useCallback((token: string, user: User) => {
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(user));
+    setSession({ token, user });
   }, []);
 
-  const login = (newToken: string, newUser: User) => {
-    // Initialize new user fields
-    const initializedUser = {
-      ...newUser,
-      coins: newUser.coins || 0,
-      loyaltyPoints: newUser.loyaltyPoints || 0,
-      purchaseCount: newUser.purchaseCount || 0,
-    };
-    setToken(newToken);
-    setUser(initializedUser);
-    localStorage.setItem("token", newToken);
-    localStorage.setItem("user", JSON.stringify(initializedUser));
-  };
-
-  const logout = () => {
-    setToken(null);
-    setUser(null);
+  const logout = useCallback(() => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    window.dispatchEvent(new Event("auth-changed"));
-  };
+    setSession(null);
+  }, []);
 
-  const updateUser = (updatedUser: User) => {
-    setUser(updatedUser);
-    localStorage.setItem("user", JSON.stringify(updatedUser));
-  };
-
-  const recordPurchase = async () => {
-    if (!user || !token) return;
-    
-    try {
-      // Assuming backend runs on port 5000
-      const res = await axios.post<User | { success: boolean, user: User }>("http://localhost:5000/api/user/purchase", {}, {
-        headers: { Authorization: `Bearer ${token}` } 
-      });
-
-      const updatedUser = 'success' in res.data ? res.data.user : res.data;
-      if (updatedUser) {
-        updateUser(updatedUser);
-      }
-    } catch (error: any) {
-      console.error("Purchase error:", error);
-      alert(error.response?.data?.message || "Error recording purchase");
-    }
-  };
-
-  const promoteProduct = async (cost: number, productId: string): Promise<boolean> => {
-    if (!user || !token) return false;
-    
-    try {
-      const res = await axios.post<User | { success: boolean, user: User }>("http://localhost:5000/api/user/promote", 
-        { productId, cost },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      const updatedUser = 'success' in res.data ? res.data.user : res.data;
-      if (updatedUser) {
-        updateUser(updatedUser);
-        return true;
-      }
-      return false;
-    } catch (error: any) {
-      console.error("Promote error:", error);
-      alert(error.response?.data?.message || "Error promoting product");
-      return false;
-    }
-  };
-
-  const isAuthenticated = !!token && !!user;
+  useEffect(() => {
+    window.addEventListener("session-expired", logout);
+    return () => window.removeEventListener("session-expired", logout);
+  }, [logout]);
 
   return (
     <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isAuthenticated,
-        login,
-        logout,
-        updateUser,
-        recordPurchase,
-        promoteProduct,
-      }}
+      value={{ user: session?.user ?? null, token: session?.token ?? null, isAuthenticated: !!session, login, logout }}
     >
       {children}
     </AuthContext.Provider>
   );
-};
-
-
-
-
+}

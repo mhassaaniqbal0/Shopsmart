@@ -1,24 +1,40 @@
-export interface PlatformPrice {
-  platform: string;
-  price: string;
-  link: string;
-  rating: number;
-  deliveryTime: string;
-  stockAvailable: boolean;
-  sellerName?: string;
+export interface Offer {
+  storeId: string;
+  store: string;
+  title: string;
+  url: string;
+  image: string;
+  price: number;
+  oldPrice: number | null;
+  rating: number | null;
+  inStock: boolean;
+}
+
+export interface Deal extends Offer {
+  discount: number;
 }
 
 export interface Product {
   id: string;
-  name: string;
+  title: string;
   image: string;
-  description: string;
-  summary: string;
-  platformPrices: PlatformPrice[];
-  badge?: "FLASH_DEAL" | "BEST_VALUE" | "LIMITED_TIME" | "PERSONALIZED";
-  dealType?: string;
-  discountPercentage?: number;
-  remainingTime?: number;
-  expiryTime?: string;
-  isBestValue?: boolean;
+  condition: "new" | "used" | "non-pta";
+  accessory: boolean;
+  lowestPrice: number;
+  saving: number;
+  offers: Offer[]; // cheapest first
 }
+
+export interface SearchResult {
+  query: string;
+  products: Product[];
+  stores: { id: string; name: string; ok: boolean; count: number }[];
+  fetchedAt: string;
+}
+
+export interface PricePoint {
+  day: string;
+  price: number;
+}
+
+export const formatPrice = (n: number) => `Rs. ${Math.round(n).toLocaleString("en-PK")}`;
