@@ -65,6 +65,8 @@ const VoiceOfCustomer: React.FC = () => {
     e.preventDefault();
     if (!newComment.trim()) return;
     if (!isAuthenticated) return void toast.error('Please log in to post.');
+    if (uploadedFiles.reduce((sum, f) => sum + f.size, 0) > 4 * 1024 * 1024)
+      return void toast.error('Photos and videos can be up to 4 MB per post.');
 
     try {
       const formData = new FormData();
