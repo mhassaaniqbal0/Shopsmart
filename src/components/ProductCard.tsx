@@ -18,9 +18,9 @@ export default function ProductCard({ product, onOpen }: { product: Product; onO
         )}
         <ul className="mt-3 space-y-1.5 flex-1">
           {product.offers.map((o, i) => (
-            <li key={o.url} className="flex items-baseline justify-between gap-2">
+            <li key={o.url} className="flex flex-wrap items-baseline justify-between gap-x-2">
               <span className="text-sm text-slate-600">{o.store}</span>
-              <span className={`text-right ${i === 0 ? "font-bold text-slate-900" : "text-slate-500"}`}>
+              <span className={`ml-auto text-right ${i === 0 ? "font-bold text-slate-900" : "text-slate-500"}`}>
                 {o.oldPrice && <s className="mr-2 text-xs font-normal text-slate-500 whitespace-nowrap">{formatPrice(o.oldPrice)}</s>}
                 <span className="whitespace-nowrap">{formatPrice(o.price)}</span>
               </span>
